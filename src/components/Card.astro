@@ -1,0 +1,4 @@
+---
+import Pic from './Pic.astro'; import { cover } from '../lib/content'; const { slug, name, img } = Astro.props; const c = img ?? cover(slug);
+---
+<a href={`/${slug}/`} class="group block overflow-hidden rounded-xl border border-line bg-white hover:border-royal">{c && <Pic src={c} alt="" class="aspect-[4/3] w-full bg-paper object-cover" sizes="(min-width: 1024px) 24vw, 46vw" />}<span class="block px-4 py-4 font-semibold leading-snug text-head group-hover:text-royal">{name}</span></a>

@@ -1,0 +1,13 @@
+---
+import { forms, PHONE } from '../lib/site'; const { id = 'q' } = Astro.props;
+---
+<form data-lead="quote" action="https://api.web3forms.com/submit" method="post" class="grid gap-4 sm:grid-cols-2">
+  <input type="hidden" name="access_key" value={forms.keys[0]} /><input type="hidden" name="subject" value="New LED Display Inquiry - RAK LED Solutions" /><input type="hidden" name="from_name" value="RAK LED Solutions Website" />
+  <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <label class="field"><span>Full name *</span><input name="Full Name" placeholder="Your full name" autocomplete="name" required /></label>
+  <label class="field"><span>Phone number *</span><input type="tel" name="Phone Number" placeholder="Mobile number" inputmode="tel" autocomplete="tel" pattern={PHONE} title="Please enter a valid contact number" required /></label>
+  <label class="field"><span>Email address *</span><input type="email" name="email" placeholder="Enter your email address" autocomplete="email" required /></label>
+  <label class="field"><span>Interested in *</span><select name="LED Product" required><option value="">Select LED solution</option>{forms.products.map(p => <option>{p}</option>)}</select></label>
+  <label class="field sm:col-span-2"><span>Project requirements *</span><textarea name="Project Requirements" rows="4" placeholder="Tell us about screen size, location or project..." required></textarea></label>
+  <div class="sm:col-span-2"><button class="btn btn-royal w-full sm:w-auto">Get a quote</button><p class="mt-3 text-[.94rem]" role="status" aria-live="polite" data-status>Your details will be used to respond to your inquiry.</p></div>
+</form>

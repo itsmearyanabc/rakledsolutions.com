@@ -1,0 +1,7 @@
+---
+import { sheets } from '../lib/specs'; import { upload } from '../lib/content';
+const { items } = Astro.props as { items: { src: string }[] };
+const cells = (v: any): [string, number][] => typeof v === 'string' ? [[v, 4]] : v.map((x: any) => Array.isArray(x) ? x : [x, 1]);
+---
+<div class="space-y-10">{items.map(({ src }) => { const s = sheets[src]; const gs = [...new Set(s.rows.map(r => r[0]))]; return <div><div class="mb-4 flex flex-wrap items-baseline justify-between gap-3"><h3 class="h-md">{s.title}</h3><a class="link text-[.96rem]" href={upload(src)} target="_blank">View original sheet</a></div>
+  <div class="table-wrap"><table class="!min-w-[46rem]"><caption class="sr-only">Specification: {s.title}</caption>{gs.map(g => <tbody>{s.rows.filter(r => r[0] === g).map((r, n, all) => <tr>{n === 0 && <th scope="rowgroup" rowspan={all.length} class="w-32 !bg-navy !text-white">{g}</th>}<th scope="row" class="!font-medium">{r[1]}</th>{cells(r[2]).map(([t, c]) => <td colspan={c > 1 ? c : undefined} class={c > 1 ? '!text-center' : ''}>{t}</td>)}</tr>)}</tbody>)}</table></div></div>; })}</div>

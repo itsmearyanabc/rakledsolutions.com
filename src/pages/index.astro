@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro'; import Pic from '../components/Pic.astro'; import Icon from '../components/Icon.astro'; import EnquirySection from '../components/EnquirySection.astro';
+import { page, posts } from '../lib/content'; import { groups, hubHref, stats, company } from '../lib/site';
+const p = page('');
+const blurb: Record<string, string> = {
+  indoor: 'Enhance your indoor spaces with vibrant, high-resolution LED screens. Perfect for events, presentations, retail displays, and more, these energy-efficient screens deliver sharp visuals and seamless performance.',
+  outdoor: 'Take your events, advertising, and promotions to the next level with high-resolution outdoor LED screens. Designed to withstand all weather conditions, these durable and energy-efficient screens provide vibrant visuals that captivate your audience, day or night.',
+  creative: "A flexible LED screen is a bendable, lightweight display that can curve and adapt to various shapes and surfaces. It's ideal for creative installations, such as cylindrical, wave, or curved video walls in events and architectural designs.",
+  transparent: 'A transparent LED screen is a display technology that allows images to be shown while remaining see-through, often used in advertising and architectural applications.',
+  standee: 'Grab attention effortlessly with sleek and modern digital standees. Perfect for advertisements, promotions, and interactive displays, they deliver high-definition visuals and customizable content.',
+  floor: 'Step into innovation with interactive LED floor displays. Designed for durability and creativity, these vibrant screens are perfect for events, retail spaces, exhibitions, and entertainment venues. With high-resolution visuals and touch-responsive features, floor LEDs create unforgettable experiences. Light up your floor with style and functionality!',
+  rental: 'Specifically designed for temporary setups, rental LED screens are lightweight, modular, and easy to transport. These screens are widely used in concerts, weddings, corporate events, exhibitions, and stage performances. They feature quick-locking systems for fast assembly and disassembly, ensuring seamless installation. Their versatility allows them to cater to various screen sizes and layouts.',
+  facade: 'Transform your building’s exterior with stunning facade lighting. Designed to highlight architectural features and create a captivating nighttime ambiance, our energy-efficient LED solutions add elegance and visibility. Enhance your space with dynamic and stylish facade lighting!',
+};
+const uses = [
+  ['Indoor LED Screen', '/indoor-led-screen/', '2025/05/indoor-display.png', 'Bring your visuals to life with high-definition indoor LED screens. Perfect for events, retail, offices, and more, they deliver sharp images, vibrant colors, and seamless performance. Upgrade your indoor displays with cutting-edge LED technology!'],
+  ['Digital Standee', '/digital-standee/', '2024/10/Mount-4K-Indoor-LCD-Display-Totem-Advertising-Digital-Signage-for-Shopping-Mall.webp', 'Make a bold statement with eye-catching digital standees. Perfect for promotions, events, and retail spaces, they offer dynamic visuals, customizable content, and sleek designs. Elevate your advertising with impactful digital displays!'],
+  ['Interactive Floor LED', '/interactive-led-floor-manufacturer-in-delhi/', '2025/02/Frosted-and-Mirror-Dance-Floor-TP-877A-2-1.webp', "Create immersive experiences with interactive floor LED displays. Durable, vibrant, and versatile, they're perfect for events, retail, and entertainment. Step into innovation with dynamic visuals and cutting-edge design!"],
+  ['Rental Series LED Screens', '/rental-series-led-screen/', '2025/02/p6-outdoor-led-screen-1000x1000-1.webp', 'Rental Series LED Screens are lightweight, quick to install, and designed for easy transport—perfect for events, concerts, exhibitions, and stage backdrops. With high brightness, seamless visuals, and flexible configurations, they deliver stunning performance in any environment, indoor or outdoor.'],
+];
+const why = [
+  ['Extensive LED Product Range with customized solutions', 'RAK LED Solutions stands out in the industry not only for its commitment to innovation but also for the expertise behind every project. Our technical team brings years of hands-on experience, ensuring seamless execution and reliable performance across all installations.', '2024/11/Screenshot-2024-11-27-155832-e1752657580952.png', 'LED video wall and LED floor inside a studio'],
+  ['Trusted Brand with Proven Expertise', 'We offer a diverse selection of LED products tailored to meet a variety of needs—from standard indoor and outdoor displays to more advanced solutions such as Kinetic LED Screens and Interactive LED Floors. This wide-ranging portfolio allows us to support everything from conventional applications to unique, high-impact visual experiences.', '2024/11/Screenshot-2024-11-27-161009.png', 'Two people shaking hands'],
+  ['Online Customer Support', 'Our support doesn’t end when the warranty does. We are the only company in the industry to provide complimentary online assistance even after the warranty period, with no hidden charges. This combination of proactive documentation and extended support makes us a true partner in your project’s success.', '2024/11/Screenshot-2024-11-27-161421.png', 'Support engineer wearing a headset'],
+  ['On-Demand Technical Drawings', 'We go beyond delivering quality products—ensuring long-term satisfaction through expert service. Our team supports every project stage and offers site-specific electrical and structural drawings for safe, efficient, and customized installations.', '2024/11/Screenshot-2024-11-27-161716.png', 'Structural drawing of an MS pipe frame for an outdoor LED screen'],
+];
+const projects = [
+  ['Kinetic Screen in New Delhi', '/kinetic-systems/', '2025/03/IMG_20250325_142824-e1752657733778.webp', 'The project demonstrated that integrating advanced mechanical, electrical, and electronic solutions with a flexible and lightweight design could revolutionize the LED screen industry. This special lightweight, dual-sided, and flexible LED screen is a testament to innovation in display technology, combining high-performance visuals with adaptability for a wide range of applications. The successful integration of these systems has paved the way for future developments in the field of dynamic and modular display systems.'],
+  ['Real Time PIS System in Gurugram', null, '2026/07/1-1.png', 'To design and implement a real-time data-bus system that effectively communicates with multiple LED screens and integrates with Passenger Information System (PIS) cards. The system must ensure: Real-time data transmission with low latency. Scalability to handle multiple screens. Synchronization of data across all displays. Robust error handling and fault tolerance. The implementation of a real-time data-bus for controlling LED screens with multiple PIS cards significantly enhances the functionality and efficiency of dynamic passenger information displays. By providing real-time updates, ensuring synchronization, and offering centralized control, the system improves passenger experience and operational reliability in transportation environments. With a scalable and fault-tolerant architecture, the system can grow and adapt to meet the future needs of public information dissemination.'],
+  ['Indoor LED Screen', '/indoor-led-screen/', '2025/05/WhatsApp-Image-2025-05-07-at-12.14.32-PM.jpeg', 'An indoor LED screen is a high-resolution display designed for close-viewing environments like malls, events, and conference rooms. It offers vibrant colors, seamless visuals, and customizable sizes for advertising or presentations.'],
+] as [string, string | null, string, string][];
+const videos = [['Hx01mF9KJrs', 'Indoor Ceiling LED Display Screen'], ['FBcDk4WuKkQ', 'Latest Projects 2024'], ['ItfpGw2_-xA', 'RAK Auditorium Back Stage LED Screen Solution']];
+const span = ['lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7', 'lg:col-span-7', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-7'];
+---
+<Base title={p.title} description={p.description} path="/" image={p.ogImage} published={p.date} modified={p.modified}>
+  <section class="dark-area relative isolate overflow-hidden">
+    <div class="absolute inset-y-0 right-0 -z-10 w-full lg:w-[64%]"><video class="size-full object-cover" autoplay muted loop playsinline poster="/media/hero-poster.webp" aria-hidden="true" tabindex="-1"><source src="/media/hero.mp4" type="video/mp4" /></video><div class="seams max-lg:hidden"></div><div class="absolute inset-0 bg-ink/75 lg:bg-transparent lg:bg-gradient-to-r lg:from-ink lg:to-transparent lg:to-55%"></div></div>
+    <div class="wrap flex min-h-[34rem] items-center py-16 lg:min-h-[min(46rem,calc(100dvh-4.75rem))]"><div class="max-w-[37rem]">
+      <p class="text-lg font-semibold text-gold">Next-generation LED display solutions</p>
+      <h1 class="h-xl mt-4">Where Technology Meets Visual Impact</h1>
+      <p class="mt-6 max-w-[33rem] text-lg text-white/90">At RAK LED Solutions, we create powerful visual experiences through advanced LED display technology. From high-resolution indoor and outdoor screens to creative, transparent, interactive, and customized solutions, we help businesses turn ideas into extraordinary displays.</p>
+      <div class="mt-8 flex flex-wrap gap-3"><a href="/products/" class="btn btn-cyan">Explore products</a><a href={`tel:${company.tel}`} class="btn btn-line"><Icon name="phone" />{company.phone}</a></div>
+    </div></div>
+  </section>
+
+  <section class="bg-royal text-white"><dl class="wrap grid gap-y-6 py-9 sm:grid-cols-3">{stats.map(s => <div class="flex flex-col-reverse justify-end sm:border-l sm:border-white/30 sm:pl-7"><dt class="text-white/85">{s.label}</dt><dd class="text-5xl font-bold tracking-tight" style="font-stretch:118%">{s.n}+</dd></div>)}</dl></section>
+
+  <section class="py-18 lg:py-26"><div class="wrap">
+    <div class="flex flex-wrap items-end justify-between gap-6"><h2 class="h-lg max-w-xl">LED displays for every space and surface</h2><a href="/products/" class="btn btn-outline">View all products</a></div>
+    <ul class="mt-10 grid gap-4 lg:grid-cols-12">{groups.map((g, i) => <li class={span[i]}><a href={hubHref(g)} class="group relative isolate flex h-full min-h-[23rem] flex-col justify-end overflow-hidden rounded-2xl bg-ink p-6 text-white sm:p-8">
+      <Pic src={g.image} alt={`${g.name} by RAK LED Solutions`} class="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" sizes="(min-width: 1024px) 58vw, 92vw" /><div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink from-25% via-ink/75 to-ink/5"></div>
+      <h3 class="h-md flex items-center gap-3 !text-white">{g.name}<Icon name="arrow" class="size-5 text-cyan transition-transform group-hover:translate-x-1" /></h3><p class="mt-2.5 max-w-2xl text-[1rem] leading-relaxed text-white/85">{blurb[g.id]}</p></a></li>)}</ul>
+  </div></section>
+
+  <section class="bg-paper py-18 lg:py-26"><div class="wrap">
+    <h2 class="h-lg">Why Choose RAK LED Solutions?</h2>
+    <div class="mt-12 grid gap-x-12 gap-y-14 md:grid-cols-2">{why.map(([t, d, img, alt], i) => <article><Pic src={img} alt={alt} class={`aspect-[16/9] w-full rounded-2xl ${i === 3 ? 'bg-white object-contain p-4' : 'object-cover object-[50%_25%]'}`} /><h3 class="h-md mt-6">{t}</h3><p class="mt-3">{d}</p></article>)}</div>
+  </div></section>
+
+  <section class="dark-area py-18 lg:py-26"><div class="wrap">
+    <h2 class="h-lg">Featured work</h2>
+    <div class="mt-10 space-y-14">{projects.map(([t, h, img, d], i) => <article class="grid items-center gap-8 lg:grid-cols-2 lg:gap-14"><Pic src={img} alt={t} class={`aspect-[3/2] w-full rounded-2xl object-cover ${i % 2 ? 'lg:order-2' : ''}`} /><div><h3 class="h-md">{t}</h3><p class="mt-4">{d}</p>{h && <a href={h} class="mt-5 inline-flex items-center gap-2 font-semibold text-cyan hover:underline underline-offset-4">See {t === 'Indoor LED Screen' ? 'indoor LED screens' : 'kinetic systems'}<Icon name="arrow" class="size-4" /></a>}</div></article>)}</div>
+  </div></section>
+
+  <section class="py-18 lg:py-26"><div class="wrap">
+    <h2 class="h-lg">Video gallery</h2>
+    <div class="mt-10 grid gap-6 md:grid-cols-3">{videos.map(([id, t]) => <div><button type="button" data-yt={id} data-title={t} class="group relative block w-full cursor-pointer overflow-hidden rounded-xl"><img src={`/media/youtube/${id}.webp`} width="960" height="540" alt="" loading="lazy" class="aspect-video w-full object-cover" /><span class="absolute inset-0 grid place-items-center bg-ink/25 group-hover:bg-ink/10"><span class="grid size-16 place-items-center rounded-full bg-white text-royal"><svg viewBox="0 0 24 24" class="ml-1 size-7" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg></span></span><span class="sr-only">Play video: {t}</span></button><p class="mt-3 font-semibold text-head">{t}</p></div>)}</div>
+  </div></section>
+
+  <section class="bg-paper py-18 lg:py-26"><div class="wrap grid items-center gap-10 lg:grid-cols-[.8fr_1fr] lg:gap-16">
+    <Pic src="2024/10/1-600-600.webp" alt="Front and rear view of LED display cabinets" class="mx-auto w-full max-w-md mix-blend-multiply" />
+    <div><h2 class="h-lg">RAK LED Solutions</h2><p class="mt-5">RAK LED SOLUTIONS is a rapidly growing company in the LED Advertising and Display markets. Apart from Exclusive Consultancy, Customizing, Sales, it is the only one which provides after Sales Service for Multiple Brands through a team of Engineers specially trained for the entailed products for existing users also.</p><a href="/about-us/" class="btn btn-royal mt-7">View more about us</a></div>
+  </div></section>
+
+  <section class="py-18 lg:py-26"><div class="wrap grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
+    <div><h2 class="h-lg">High-Performance Outdoor LED Displays by RAK LED Solutions</h2><p class="mt-5">High-Performance Outdoor LED Displays by RAK LED Solutions deliver ultra bright, high-clarity visuals with superior durability and weather resistance. Advanced LED technology ensures energy efficiency, extended lifespan, and custom designs to maximize impact in any outdoor advertising scenario.</p><a href="/outdoor-led-screen/" class="btn btn-outline mt-7">See outdoor screens</a></div>
+    <div class="border-t border-line">{uses.map(([t, h, img, d]) => <article class="grid items-start gap-4 border-b border-line py-6 sm:grid-cols-[10rem_1fr] sm:gap-7"><Pic src={img} alt={`${t} by RAK LED Solutions`} class="aspect-[4/3] w-40 rounded-lg bg-white object-cover" sizes="160px" /><div><h3 class="text-[1.15rem]"><a href={h} class="hover:text-royal hover:underline underline-offset-4">{t}</a></h3><p class="mt-1.5">{d}</p></div></article>)}</div>
+  </div></section>
+
+  <section class="bg-paper py-18 lg:py-26"><div class="wrap">
+    <div class="flex flex-wrap items-end justify-between gap-6"><h2 class="h-lg">From the blog</h2><a href="/blog/" class="btn btn-outline">Read all articles</a></div>
+    <div class="mt-10 grid gap-8 md:grid-cols-3">{posts.slice(0, 3).map(b => <article class="relative">{b.image && <Pic src={b.image} alt="" class="aspect-[16/10] w-full rounded-xl object-cover" sizes="(min-width: 768px) 30vw, 92vw" />}<h3 class="mt-4 text-[1.2rem] leading-snug"><a href={b.path} class="after:absolute after:inset-0 hover:text-royal">{b.h1}</a></h3></article>)}</div>
+  </div></section>
+  <EnquirySection title="How can we help you?" sub="Feel free to let us know." />
+</Base>

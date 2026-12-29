@@ -1,0 +1,6 @@
+---
+import { pic } from '../lib/content';
+interface Props { src: string; alt: string; sizes?: string; class?: string; eager?: boolean }
+const { src, alt, sizes = '(min-width: 1024px) 40vw, 92vw', class: c, eager } = Astro.props; const p = pic(src);
+---
+<img src={p.src} srcset={p.srcset} sizes={sizes} width={p.w} height={p.h} alt={alt} class={c} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} />

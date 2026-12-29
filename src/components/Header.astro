@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro'; import { groups, hubHref, nav, company } from '../lib/site';
+const here = Astro.url.pathname;
+---
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+<header class="sticky top-0 z-50 bg-ink text-white border-b border-white/10">
+  <div class="wrap flex h-[4.75rem] items-center gap-3 sm:gap-6">
+    <a href="/" class="flex items-center gap-3 shrink-0" aria-label="RAK LED Solutions home"><img src="/media/logo.webp" width="54" height="54" alt="" class="size-[3.35rem]" /><span class="font-semibold leading-tight text-[1.02rem]" style="font-stretch:112%">RAK LED<br />Solutions</span></a>
+    <nav aria-label="Main" class="ml-auto hidden nav:block"><ul class="flex items-center gap-1">
+      {nav.map(n => <li class={n.name === 'Products' ? 'group' : ''}>
+        <a href={n.href} aria-current={here === n.href ? 'page' : undefined} class="flex h-[4.75rem] items-center gap-1.5 px-3.5 font-medium text-mist hover:text-white aria-[current=page]:text-white aria-[current=page]:shadow-[inset_0_-3px_0_var(--color-cyan)]">{n.name}{n.name === 'Products' && <Icon name="down" class="size-4" />}</a>
+        {n.name === 'Products' && <div class="invisible absolute inset-x-0 top-full bg-white text-body opacity-0 shadow-2xl transition-[opacity] duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100" data-mega>
+          <div class="wrap columns-4 gap-10 py-9">{groups.map(g => <div class="mb-7 break-inside-avoid"><a href={hubHref(g)} class="font-semibold text-head hover:text-royal">{g.name}</a>{g.products.length > 0 && <ul class="mt-2 space-y-1.5 text-[.96rem]">{g.products.map(p => <li><a href={`/${p.slug}/`} class="block hover:text-royal hover:underline underline-offset-4">{p.name}</a></li>)}</ul>}</div>)}</div>
+        </div>}
+      </li>)}
+    </ul></nav>
+    <button type="button" class="btn btn-cyan ml-auto nav:ml-0 max-sm:px-4" data-enquire>Enquire<span class="max-sm:sr-only">now</span></button>
+    <button type="button" class="grid size-12 place-items-center rounded-lg border border-white/25 nav:hidden" data-menu-open aria-label="Open menu"><Icon name="menu" class="size-6" /></button>
+  </div>
+</header>
+<dialog id="menu" aria-label="Menu" class="m-0 ml-auto h-dvh max-h-none w-full max-w-md overflow-y-auto bg-ink p-5 text-white">
+  <div class="flex items-center justify-between"><span class="font-semibold">Menu</span><button type="button" class="grid size-12 place-items-center rounded-lg border border-white/25" data-close aria-label="Close menu"><Icon name="close" /></button></div>
+  <ul class="mt-4 text-lg">{nav.map(n => <li class="border-b border-white/10"><a href={n.href} class="block py-3.5 font-medium">{n.name}</a></li>)}</ul>
+  <p class="mt-7 mb-2 font-semibold text-gold">Product range</p>
+  {groups.map(g => <details class="border-b border-white/10"><summary class="flex items-center justify-between py-3.5">{g.name}<Icon name="down" /></summary><ul class="pb-3 pl-3 text-mist">{g.hub && <li><a class="block py-2" href={hubHref(g)}>{g.name} overview</a></li>}{g.products.map(p => <li><a class="block py-2" href={`/${p.slug}/`}>{p.name}</a></li>)}</ul></details>)}
+  <a href={`tel:${company.tel}`} class="btn btn-line mt-7 w-full"><Icon name="phone" />{company.phone}</a>
+</dialog>

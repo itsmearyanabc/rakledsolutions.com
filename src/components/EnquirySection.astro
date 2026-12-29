@@ -1,0 +1,10 @@
+---
+import QuoteForm from './QuoteForm.astro'; import Icon from './Icon.astro'; import { company } from '../lib/site';
+const { title = 'Get a quote for your LED display', sub } = Astro.props;
+---
+<section class="dark-area pixels border-b border-white/10 py-16 lg:py-24" id="enquire"><div class="wrap grid items-start gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
+  <div><h2 class="h-lg">{title}</h2>{sub && <p class="mt-4 text-xl text-white">{sub}</p>}<p class="mt-5 max-w-md">Looking for indoor screens, outdoor LED displays, digital standees or customized LED solutions? Tell us your requirements and our team will assist you.</p>
+    <ul class="mt-6 space-y-2 text-white">{['Customized LED Solutions', 'Expert Technical Support', 'Reliable After-Sales Service'].map(t => <li class="flex items-center gap-3"><span class="size-2.5 rounded-[3px] bg-cyan"></span>{t}</li>)}</ul>
+    <p class="mt-8">Talk to our team</p><a href={`tel:${company.tel}`} class="mt-1 inline-flex items-center gap-3 text-2xl font-semibold text-white hover:text-cyan"><Icon name="phone" class="size-6 text-gold" />{company.phone}</a></div>
+  <div class="rounded-2xl bg-white p-6 text-body sm:p-8"><QuoteForm /></div>
+</div></section>

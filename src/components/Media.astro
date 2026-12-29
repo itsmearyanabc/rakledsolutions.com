@@ -1,0 +1,9 @@
+---
+import { pic, poster, upload, type Item } from '../lib/content'; import videos from '../data/videos.json';
+interface Props { items: Item[]; name: string } const { items, name } = Astro.props; let photo = 0, clip = 0;
+const vid = videos as unknown as Record<string, number[]>;
+---
+<div class="rows" data-gallery>
+  {items.map(i => { if (i.type === 'image') { const p = pic(i.src!); photo++; const alt = i.alt || `${name} by RAK LED Solutions, photo ${photo}`; return <a href={p.full} style={`--r:${(p.w / p.h).toFixed(3)}`} class="group block overflow-hidden rounded-xl bg-line" data-zoom><img src={p.src} srcset={p.srcset} sizes="(min-width: 1024px) 33vw, 92vw" width={p.w} height={p.h} alt={alt} loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></a>; }
+    if (i.type === 'video') { const [w, h] = vid[i.src!] ?? [16, 9]; clip++; return <video controls playsinline muted preload="none" poster={poster(i.src!)} src={upload(i.src!)} style={`--r:${(w / h).toFixed(3)}`} class="rounded-xl bg-ink object-cover" aria-label={`${name} by RAK LED Solutions, video ${clip}`}></video>; } })}
+</div>

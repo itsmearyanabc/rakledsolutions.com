@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro'; import Pic from '../../components/Pic.astro'; import { page, posts } from '../../lib/content'; const p = page('blog'); const [first, ...rest] = posts;
+const date = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const desc = 'LED display guides from RAK LED Solutions: indoor and outdoor screens, pixel pitch, control rooms, broadcast studios, retail displays and maintenance.';
+---
+<Base title={p.title} description={p.description || desc} path="/blog/" image={first.image} modified={p.modified} crumbs={[{ name: 'Blog' }]} schema={[{ '@type': 'Blog', name: 'RAK LED Solutions Blog', url: 'https://rakledsolutions.com/blog/' }]}>
+  <section class="py-14 lg:py-20"><div class="wrap"><h1 class="text-[clamp(2.3rem,5vw,4rem)]">Blog</h1><p class="mt-4 max-w-xl text-lg">Guides on choosing, installing and looking after LED displays.</p>
+    <article class="relative mt-12 grid items-center gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-14">{first.image && <Pic src={first.image} alt="" eager class="aspect-[16/9] w-full rounded-2xl object-cover" sizes="(min-width: 1024px) 56vw, 92vw" />}<div><time datetime={first.date}>{date(first.date)}</time><h2 class="h-lg mt-3"><a class="after:absolute after:inset-0 hover:text-royal" href={first.path}>{first.h1}</a></h2><p class="mt-4">{first.description}</p></div></article>
+    <div class="mt-16 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{rest.map(b => <article class="relative">{b.image && <Pic src={b.image} alt="" class="aspect-[16/10] w-full rounded-xl bg-paper object-cover" sizes="(min-width: 1024px) 30vw, 92vw" />}<time class="mt-4 block text-[.94rem]" datetime={b.date}>{date(b.date)}</time><h2 class="mt-1.5 text-[1.22rem] leading-snug"><a class="after:absolute after:inset-0 hover:text-royal" href={b.path}>{b.h1}</a></h2><p class="mt-2 line-clamp-3 text-[1rem]">{b.description}</p></article>)}</div>
+  </div></section>
+</Base>

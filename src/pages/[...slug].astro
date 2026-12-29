@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro'; import Hero from '../components/Hero.astro'; import Media from '../components/Media.astro'; import Specs from '../components/Specs.astro'; import Faq from '../components/Faq.astro'; import Pic from '../components/Pic.astro'; import Card from '../components/Card.astro'; import EnquirySection from '../components/EnquirySection.astro'; import Icon from '../components/Icon.astro';
+import { pages, posts, rich, text, groupOf, cityOf, familyList, productName, cover, type Page } from '../lib/content'; import { groups, hubHref, company } from '../lib/site';
+export function getStaticPaths() {
+  const own = ['', 'about-us', 'contact-rak-led-solutions', 'blog'];
+  return [...pages.filter(p => !own.includes(p.slug)).map(p => ({ params: { slug: p.slug }, props: { p, post: false } })), ...posts.map(p => ({ params: { slug: p.slug }, props: { p, post: true } }))];
+}
+const { p, post } = Astro.props as { p: Page; post: boolean };
+const group = post ? undefined : groupOf(p.slug); const city = post ? null : cityOf(p.slug); const isHub = group?.hub === p.slug; const isProducts = p.slug === 'products', isServices = p.slug === 'services';
+const pname = isProducts || isServices ? p.h1 : city ? city.familyName : productName(p.slug);
+const crumbs = post ? [{ name: 'Blog', href: '/blog/' }, { name: p.h1 }] : isProducts || isServices ? [{ name: p.h1 }] : [{ name: 'Products', href: '/products/' }, ...(group && !isHub ? [{ name: group.name, href: hubHref(group) }] : []), { name: p.h1 }];
+const bg = p.heroBg ?? cover(p.slug);
+const siblings = group ? group.products.filter(x => x.slug !== p.slug && !(city && x.slug.startsWith(city.family))) : [];
+const family = city && familyList.find(f => f.id === city.family)!;
+const others = group ? groups.filter(g => g !== group) : [];
+const faqs = p.blocks.filter(b => b.t === 'faq').flatMap(b => b.items!);
+const splitGroup: Record<string, string> = { 'Creative LED Screen': 'creative', 'Indoor LED Screen': 'indoor', 'Outdoor LED Screen': 'outdoor', 'Digital Standee': 'standee', 'Interactive Floor LED': 'floor', 'Transparent LED Screen': 'transparent', 'Rental Series LED Screen': 'rental', 'Facade Lighting': 'facade' };
+const schema = [
+  ...(post ? [{ '@type': 'BlogPosting', headline: p.h1, description: p.description, datePublished: p.date + '+00:00', dateModified: p.modified + '+00:00', author: { '@id': 'https://rakledsolutions.com/#organization' }, publisher: { '@id': 'https://rakledsolutions.com/#organization' }, mainEntityOfPage: `https://rakledsolutions.com${p.path}` }] : []),
+  ...(faqs.length ? [{ '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: text(f.a) } })) }] : []),
+];
+const date = new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const more = posts.filter(x => x !== p).slice(0, 60); const at = posts.indexOf(p); const next = post ? [1, 2, 3].map(n => posts[(at + n) % posts.length]) : [];
+const hasProse = p.blocks.some(b => b.t === 'prose');
+let splitNo = 0;
+---
+<Base title={p.title} description={p.description} path={p.path} image={p.ogImage} type={post ? 'article' : 'website'} published={p.date} modified={p.modified} crumbs={crumbs} schema={schema}>
+{post ? (
+  <article class="py-12 lg:py-16"><div class="wrap">
+    <nav aria-label="Breadcrumb" class="text-[.95rem]"><ol class="flex gap-2"><li><a class="link !font-medium" href="/">Home</a></li><li>/ <a class="link !font-medium" href="/blog/">Blog</a></li></ol></nav>
+    <h1 class="mt-6 max-w-[24ch] text-[clamp(2rem,4.2vw,3.4rem)] leading-[1.06]">{p.h1}</h1><p class="mt-5"><time datetime={p.date}>{date}</time></p>
+    {p.image && <Pic src={p.image} alt={p.h1} eager class="mt-9 max-h-[34rem] w-full rounded-2xl bg-paper object-cover" sizes="(min-width: 1280px) 1248px, 92vw" />}
+    <div class="mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
+      <div>{p.blocks.map(b => b.t === 'faq' ? <div class="mt-12"><Faq title={b.title!} items={b.items as any} /></div> : <div class="prose" set:html={rich(b.html!, p.h1)} />)}</div>
+      <aside class="lg:sticky lg:top-28 lg:self-start"><div class="rounded-2xl bg-navy p-7 text-mist"><h2 class="h-md !text-white">Planning an LED display?</h2><p class="mt-3">Tell us the size, location and purpose. Our team will recommend a screen and send a quote.</p><button type="button" class="btn btn-cyan mt-6 w-full" data-enquire>Enquire now</button><a class="btn btn-line mt-3 w-full" href={`tel:${company.tel}`}><Icon name="phone" />{company.phone}</a></div>
+        <h2 class="mt-9 text-lg">Product range</h2><ul class="mt-3 divide-y divide-line border-y border-line">{groups.map(g => <li><a class="block py-2.5 hover:text-royal" href={hubHref(g)}>{g.name}</a></li>)}</ul></aside>
+    </div></div>
+    <div class="mt-18 bg-paper py-16"><div class="wrap"><h2 class="h-lg">Keep reading</h2><div class="mt-8 grid gap-8 md:grid-cols-3">{next.map(b => <article class="relative">{b.image && <Pic src={b.image} alt="" class="aspect-[16/10] w-full rounded-xl object-cover" sizes="(min-width: 768px) 30vw, 92vw" />}<h3 class="mt-4 text-[1.15rem] leading-snug"><a class="after:absolute after:inset-0 hover:text-royal" href={b.path}>{b.h1}</a></h3></article>)}</div></div></div>
+  </article>
+) : (<>
+  <Hero title={p.h1} bg={bg} crumbs={crumbs}>{!isServices && !isProducts && <div class="mt-7 flex flex-wrap gap-3"><button type="button" class="btn btn-cyan" data-enquire>Get a quote</button><a href={`https://wa.me/${company.whatsapp}`} target="_blank" rel="noopener" class="btn btn-line"><Icon name="whatsapp" />WhatsApp us</a></div>}</Hero>
+  {isProducts && <nav aria-label="Product groups" class="border-b border-line"><ul class="wrap flex gap-7 overflow-x-auto py-4 font-semibold whitespace-nowrap">{p.blocks.map(b => <li><a class="text-head hover:text-royal hover:underline underline-offset-4" href={`#${splitGroup[b.title!]}`}>{b.title}</a></li>)}</ul></nav>}
+  {p.blocks.map(b => { switch (b.t) {
+    case 'gallery': return <section class="py-12 lg:py-16"><div class="wrap"><h2 class="sr-only">{pname} photos and videos</h2><Media items={b.items!} name={pname} /></div></section>;
+    case 'labels': return <section class="pt-14"><ul class="wrap flex flex-wrap gap-3">{b.items!.map((t: string) => <li><h2 class="rounded-lg bg-paper px-5 py-3 text-xl">{t}</h2></li>)}</ul></section>;
+    case 'cards': return <section class="py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">Choose your cabinet type</h2><div class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">{b.items!.map((c: any) => <Card slug={(c.href ?? '/contact-rak-led-solutions/').replace(/^\/|\/$/g, '')} name={c.title} img={c.src} />)}</div></div></section>;
+    case 'specs': return <section class="bg-paper py-14 lg:py-20"><div class="wrap"><h2 class="h-lg mb-8">Specification</h2><Specs items={b.items as any} /></div></section>;
+    case 'faq': return <section class="bg-paper py-14 lg:py-20"><div class="wrap max-w-[56rem]"><Faq title={b.title!} items={b.items as any} /></div></section>;
+    case 'split': { const n = splitNo++; const g = isProducts ? groups.find(x => x.id === splitGroup[b.title!]) : undefined; const m = b.media!; return <section id={g?.id} class={`py-12 lg:py-18 ${n % 2 ? 'bg-paper' : ''}`}><div class="wrap grid items-center gap-8 lg:grid-cols-2 lg:gap-16"><div class={n % 2 ? 'lg:order-2' : ''}>{b.kicker && <p class="mb-2 font-semibold text-royal">{b.kicker}</p>}{b.title && <h2 class="h-lg">{b.title}</h2>}<div class="prose mt-5" set:html={rich(b.html!, b.title || p.h1)} />
+      {g && g.products.length > 0 && <ul class="mt-6 flex flex-wrap gap-2.5">{g.products.map(x => <li><a class="block rounded-lg border border-line bg-white px-4 py-2 text-[.97rem] font-medium text-head hover:border-royal hover:text-royal" href={`/${x.slug}/`}>{x.name}</a></li>)}</ul>}{g?.hub && <a class="btn btn-royal mt-7" href={hubHref(g)}>View {g.name}</a>}</div>
+      <Pic src={isProducts && g?.id === 'creative' ? g.image : m.src!} alt={b.title ? `${b.title} by RAK LED Solutions` : p.h1} class={`mx-auto max-h-[30rem] w-full rounded-2xl ${/removebg|standee\.png/.test(m.src!) ? 'object-contain' : 'object-cover'}`} /></div></section>; }
+    case 'prose': return <section class="py-14 lg:py-20"><div class="wrap grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]"><div class="prose" set:html={rich(b.html!, pname)} />{text(b.html!).length > 1500 ? <aside class="lg:sticky lg:top-28 lg:self-start"><div class="rounded-2xl bg-navy p-7 text-mist"><h2 class="h-md !text-white">Need a price for your site?</h2><p class="mt-3">Share the size, location and purpose of your screen and our team will send a quote.</p><button type="button" class="btn btn-cyan mt-6 w-full" data-enquire>Get a quote</button><a class="btn btn-line mt-3 w-full" href={`tel:${company.tel}`}><Icon name="phone" />{company.phone}</a></div></aside> : null}</div></section>;
+  } })}
+  {family && family.pages.length > 1 && <section class="border-t border-line py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">{family.name} by location</h2><ul class="mt-7 flex flex-wrap gap-2.5">{family.pages.map(c => <li>{c.slug === p.slug ? <span aria-current="page" class="block rounded-lg bg-navy px-4 py-2.5 font-medium text-white">{c.place}</span> : <a class="block rounded-lg border border-line px-4 py-2.5 font-medium text-head hover:border-royal hover:text-royal" href={`/${c.slug}/`}>{c.place}</a>}</li>)}</ul></div></section>}
+  {group && <section class="bg-paper py-14 lg:py-20"><div class="wrap">{siblings.length > 0 && <><h2 class="h-lg">{isHub ? `${group.name} range` : `More in ${group.name}`}</h2><div class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">{siblings.slice(0, 8).map(s => <Card slug={s.slug} name={s.name} />)}</div></>}
+    <h2 class:list={['h-md', siblings.length && 'mt-14']}>Other product groups</h2><ul class="mt-5 flex flex-wrap gap-2.5">{others.map(g => <li><a class="block rounded-lg border border-line bg-white px-4 py-2.5 font-medium text-head hover:border-royal hover:text-royal" href={hubHref(g)}>{g.name}</a></li>)}</ul></div></section>}
+  <EnquirySection />
+</>)}
+</Base>

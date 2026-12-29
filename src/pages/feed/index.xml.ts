@@ -1,0 +1,2 @@
+import { SITE, esc, posts, xml } from '../../lib/xml';
+export const GET = () => xml(`<rss version="2.0"><channel><title>RAK LED Solutions</title><link>${SITE}/blog/</link><description>LED display guides from RAK LED Solutions</description>\n${posts.map(p => `<item><title>${esc(p.h1)}</title><link>${SITE}${p.path}</link><guid>${SITE}${p.path}</guid><pubDate>${new Date(p.date + 'Z').toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join('\n')}\n</channel></rss>`, 'application/rss+xml');
