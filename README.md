@@ -4,7 +4,7 @@ Coded replacement for the WordPress site. Built with Astro and Tailwind CSS. The
 
 ## Commands
 
-Run inside this folder. Node.js is installed at `~/.local/node/bin`.
+Run inside this folder. Astro 7 needs Node.js 22.23.4 or newer (`.node-version` sets it for Cloudflare). Node.js is installed at `~/.local/node/bin`.
 
 | Command | What it does |
 |---|---|
