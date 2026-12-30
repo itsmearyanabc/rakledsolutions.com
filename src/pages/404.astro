@@ -1,4 +1,4 @@
 ---
 import Base from '../layouts/Base.astro'; import { groups, hubHref } from '../lib/site';
 ---
-<Base title="Page not found - Rak Led Solutions" description="" path="/404/" noindex><section class="dark-area pixels py-24 lg:py-36"><div class="wrap"><h1 class="h-xl">This page does not exist</h1><p class="mt-5 max-w-lg text-lg">The address may have changed. Pick a product group below, or go back to the home page.</p><ul class="mt-9 flex flex-wrap gap-3"><li><a class="btn btn-cyan" href="/">Home page</a></li>{groups.map(g => <li><a class="btn btn-line" href={hubHref(g)}>{g.name}</a></li>)}</ul></div></section></Base>
+<Base title="Page not found - Rak Led Solutions" description="" path="/404/" noindex missing><section class="dark-area pixels py-24 lg:py-36"><div class="wrap"><h1 class="h-xl">This page does not exist</h1><p class="mt-5 max-w-lg text-lg">The address may have changed. Pick a product group below, or go back to the home page.</p><ul class="mt-9 flex flex-wrap gap-3"><li><a class="btn btn-cyan" href="/">Home page</a></li>{groups.map(g => <li><a class="btn btn-line" href={hubHref(g)}>{g.name}</a></li>)}</ul></div></section></Base>

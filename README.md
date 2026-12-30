@@ -32,3 +32,16 @@ Run inside this folder. Node.js is installed at `~/.local/node/bin`.
 2. Empty `public_html`. Do not leave any WordPress files behind.
 3. Upload `rakled-website-upload.zip` to `public_html` and extract it there. It already includes the hidden `.htaccess` file. After any later edit, run the build and upload the new contents of `dist/`.
 4. Open a few pages, send one test enquiry, then submit `sitemap_index.xml` in Google Search Console.
+
+## Admin panel
+
+`/admin/` (also `/admin-panel/`) shows visitors, page views, call and WhatsApp taps, enquiries, traffic sources, an SEO check and the Google Sheet connection.
+
+- **Password:** the `ADMIN_PASSWORD` secret of the `rakledsolutions-com` Worker in Cloudflare (Settings > Variables and secrets). At least 12 characters. The panel stays locked until it is set, and changing it signs everyone out. Never put it in this repository.
+- **Code:** `worker/` holds the server (`index.ts` routes, `store.ts` database, statistics, sheet delivery and sign-in). `src/lib/admin.ts` and `src/styles/admin.css` are the screens. `src/lib/track.ts` counts visits on the public pages, without cookies.
+- **Enquiries:** saved in the database first, then sent to the Google Sheet with up to 5 retries, and emailed through Web3Forms.
+- **Local run:** put `ADMIN_PASSWORD=...` in `.dev.vars`, then `npm run build && npx wrangler dev`. Test forms with care: they reach the real sheet and inboxes.
+
+## Search engines and AI
+
+`robots.txt` lets every crawler in. `sitemap_index.xml` lists all pages with their pictures. `llms.txt` and `llms-full.txt` give AI assistants a summary and the full text. All are generated at build time, except `robots.txt`.

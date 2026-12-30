@@ -17,10 +17,9 @@ export const stats = [
   { n: 1000, label: 'Completed projects' },
   { n: 4, label: 'Countries' },
 ];
-// Public Web3Forms keys and Google Sheet endpoint, carried over from the WordPress forms.
+// Public Web3Forms keys, carried over from the WordPress forms. The Google Sheet link lives in worker/store.ts.
 export const forms = {
   keys: ['75c3a7f5-c8df-47ed-ab90-c9aadaf657aa', '006bccf6-0006-497e-bb4c-fe9d2310813b'],
-  sheet: 'https://script.google.com/macros/s/AKfycbynFLVy4a63cbpynXj7vpg7pKBQsODSYvXiKOMwFS49e9oWFwfD_FvdBNSeGlKFUT-N/exec',
   products: ['Indoor LED Screen', 'Outdoor LED Screen', 'Transparent LED Screen', 'Digital Standee', 'Creative / Customized LED Screen', 'Kinetic LED Screen', 'Interactive LED Floor', 'Rental LED Screen', 'Facade Lighting', 'LED Repair / Service', 'Other Requirement'],
   contactProducts: ['LED Display Screen', 'Advertising LED Display', 'Indoor LED Display Screen', 'Outdoor LED Display Screen', 'LED Video Wall', 'Outdoor Facade Light', 'Customized LED Display Screen'],
 };

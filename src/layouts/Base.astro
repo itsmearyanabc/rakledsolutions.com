@@ -1,12 +1,12 @@
 ---
 import '../styles/global.css';
 import Header from '../components/Header.astro'; import Footer from '../components/Footer.astro'; import QuoteForm from '../components/QuoteForm.astro'; import Icon from '../components/Icon.astro';
-import { SITE, company, forms } from '../lib/site'; import { upload } from '../lib/content';
-interface Props { title: string; description: string; path: string; image?: string | null; type?: string; schema?: object[]; published?: string; modified?: string; crumbs?: { name: string; href?: string }[]; noindex?: boolean }
-const { title, description, path, image, type = 'website', schema = [], published, modified, crumbs = [], noindex } = Astro.props;
+import { SITE, company, forms, groups } from '../lib/site'; import { areas, upload } from '../lib/content';
+interface Props { title: string; description: string; path: string; image?: string | null; type?: string; schema?: object[]; published?: string; modified?: string; crumbs?: { name: string; href?: string }[]; noindex?: boolean; missing?: boolean }
+const { title, description, path, image, type = 'website', schema = [], published, modified, crumbs = [], noindex, missing } = Astro.props;
 const url = SITE + path; const iso = (d?: string) => d && d + '+00:00'; const og = SITE + (image ? upload(image) : '/media/hero-poster.webp');
 const graph = [
-  { '@type': ['Organization', 'LocalBusiness'], '@id': `${SITE}/#organization`, name: company.name, url: `${SITE}/`, logo: `${SITE}/wp-content/uploads/2026/07/admin-ajax.png`, image: `${SITE}/wp-content/uploads/2026/07/admin-ajax.png`, telephone: company.tel, email: company.email, address: { '@type': 'PostalAddress', streetAddress: 'Ground Floor, FA-332A, Block E, Mansarover Garden', addressLocality: 'New Delhi', addressRegion: 'Delhi', postalCode: '110015', addressCountry: 'IN' }, sameAs: Object.values(company.social) },
+  { '@type': ['Organization', 'LocalBusiness'], '@id': `${SITE}/#organization`, name: company.name, url: `${SITE}/`, logo: `${SITE}/wp-content/uploads/2026/07/admin-ajax.png`, image: `${SITE}/wp-content/uploads/2026/07/admin-ajax.png`, telephone: company.tel, email: company.email, address: { '@type': 'PostalAddress', streetAddress: 'Ground Floor, FA-332A, Block E, Mansarover Garden', addressLocality: 'New Delhi', addressRegion: 'Delhi', postalCode: '110015', addressCountry: 'IN' }, sameAs: Object.values(company.social), description: company.about, hasMap: 'https://www.google.com/maps/search/?api=1&query=RAK%20LED%20SOLUTIONS%20Mansarover%20Garden%20New%20Delhi', contactPoint: { '@type': 'ContactPoint', telephone: company.tel, email: company.email, contactType: 'sales', areaServed: 'IN' }, areaServed: areas.map(name => ({ '@type': 'AdministrativeArea', name })), knowsAbout: groups.map(g => g.name) },
   { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: company.name, publisher: { '@id': `${SITE}/#organization` }, inLanguage: 'en-US' },
   { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: title, description: description || undefined, datePublished: iso(published), dateModified: iso(modified), isPartOf: { '@id': `${SITE}/#website` }, primaryImageOfPage: og, inLanguage: 'en-US' },
   ...(crumbs.length ? [{ '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', href: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: SITE + (c.href ?? path) })) }] : []),
@@ -14,7 +14,7 @@ const graph = [
 ];
 ---
 <!doctype html>
-<html lang="en-US">
+<html lang="en-US" data-missing={missing ? '' : undefined}>
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>{description && <meta name="description" content={description} />}
@@ -24,7 +24,7 @@ const graph = [
   {type === 'article' && <><meta property="article:published_time" content={iso(published)} /><meta property="article:modified_time" content={iso(modified)} /></>}
   <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={title} />{description && <meta name="twitter:description" content={description} />}<meta name="twitter:image" content={og} />
   <link rel="icon" href="/media/favicon.png" sizes="192x192" /><link rel="apple-touch-icon" href="/media/favicon.png" /><meta name="theme-color" content="#050e1f" />
-  <link rel="alternate" type="application/rss+xml" title="RAK LED Solutions blog" href="/feed/" />
+  <link rel="alternate" type="application/rss+xml" title="RAK LED Solutions blog" href="/feed/index.xml" />
   <script type="application/ld+json" is:inline set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')} />
   <script is:inline>if (/(^|\.)rakledsolutions\.com$/.test(location.hostname)) { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=GT-5TWZ7R2Z'; document.head.appendChild(s); window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'GT-5TWZ7R2Z'); }</script>
 </head>
@@ -38,7 +38,7 @@ const graph = [
     <div class="flex h-full flex-col gap-3"><div class="flex items-center justify-between"><span data-count></span><button type="button" data-close aria-label="Close photo" class="grid size-12 place-items-center rounded-lg bg-white text-ink"><Icon name="close" /></button></div>
       <img alt="" class="min-h-0 flex-1 object-contain" /><div class="flex justify-center gap-3"><button type="button" data-step="-1" aria-label="Previous photo" class="grid size-12 place-items-center rounded-lg bg-white text-ink"><Icon name="prev" /></button><button type="button" data-step="1" aria-label="Next photo" class="grid size-12 place-items-center rounded-lg bg-white text-ink"><Icon name="next" /></button></div></div>
   </dialog>
-  <script is:inline define:vars={{ KEYS: forms.keys, SHEET: forms.sheet }}>window.RAK = { KEYS, SHEET };</script>
+  <script is:inline define:vars={{ KEYS: forms.keys }}>window.RAK = { KEYS };</script>
   <script>import '../lib/client';</script>
 </body>
 </html>

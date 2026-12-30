@@ -1,0 +1,16 @@
+{
+  // Cloudflare settings. The name must match the Worker in the dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rakledsolutions-com",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // Only rakledsolutions.com serves the site. A second public address would be duplicate content.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Pages are served as plain files. Only /api/ runs code, so pages stay up even past the free daily limit.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "observability": { "enabled": true }
+}

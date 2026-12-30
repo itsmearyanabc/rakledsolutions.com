@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro'; import Hero from '../components/Hero.astro'; import Media from '../components/Media.astro'; import Specs from '../components/Specs.astro'; import Faq from '../components/Faq.astro'; import Pic from '../components/Pic.astro'; import Card from '../components/Card.astro'; import EnquirySection from '../components/EnquirySection.astro'; import Icon from '../components/Icon.astro';
-import { pages, posts, rich, text, groupOf, cityOf, familyList, productName, cover, type Page } from '../lib/content'; import { groups, hubHref, company } from '../lib/site';
+import { pages, posts, rich, text, upload, groupOf, cityOf, familyList, productName, cover, type Page } from '../lib/content'; import { groups, hubHref, company } from '../lib/site';
 export function getStaticPaths() {
   const own = ['', 'about-us', 'contact-rak-led-solutions', 'blog'];
   return [...pages.filter(p => !own.includes(p.slug)).map(p => ({ params: { slug: p.slug }, props: { p, post: false } })), ...posts.map(p => ({ params: { slug: p.slug }, props: { p, post: true } }))];
@@ -16,7 +16,8 @@ const others = group ? groups.filter(g => g !== group) : [];
 const faqs = p.blocks.filter(b => b.t === 'faq').flatMap(b => b.items!);
 const splitGroup: Record<string, string> = { 'Creative LED Screen': 'creative', 'Indoor LED Screen': 'indoor', 'Outdoor LED Screen': 'outdoor', 'Digital Standee': 'standee', 'Interactive Floor LED': 'floor', 'Transparent LED Screen': 'transparent', 'Rental Series LED Screen': 'rental', 'Facade Lighting': 'facade' };
 const schema = [
-  ...(post ? [{ '@type': 'BlogPosting', headline: p.h1, description: p.description, datePublished: p.date + '+00:00', dateModified: p.modified + '+00:00', author: { '@id': 'https://rakledsolutions.com/#organization' }, publisher: { '@id': 'https://rakledsolutions.com/#organization' }, mainEntityOfPage: `https://rakledsolutions.com${p.path}` }] : []),
+  ...(post ? [{ '@type': 'BlogPosting', headline: p.h1, description: p.description, datePublished: p.date + '+00:00', dateModified: p.modified + '+00:00', author: { '@id': 'https://rakledsolutions.com/#organization' }, publisher: { '@id': 'https://rakledsolutions.com/#organization' }, mainEntityOfPage: `https://rakledsolutions.com${p.path}`, inLanguage: 'en-US', ...(p.image ? { image: 'https://rakledsolutions.com' + upload(p.image) } : {}) }] : []),
+  ...(!post && group ? [{ '@type': 'Service', '@id': `https://rakledsolutions.com${p.path}#service`, name: p.h1, serviceType: pname, category: group.name, description: p.description, url: `https://rakledsolutions.com${p.path}`, provider: { '@id': 'https://rakledsolutions.com/#organization' }, ...(city ? { areaServed: { '@type': 'AdministrativeArea', name: city.place } } : {}), ...(cover(p.slug) ? { image: 'https://rakledsolutions.com' + upload(cover(p.slug)!) } : {}) }] : []),
   ...(faqs.length ? [{ '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: text(f.a) } })) }] : []),
 ];
 const date = new Date(p.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

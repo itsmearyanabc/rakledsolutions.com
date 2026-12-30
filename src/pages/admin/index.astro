@@ -1,0 +1,10 @@
+---
+import '../../styles/admin.css'; import { SITE, company, nav } from '../../lib/site'; import { pages, posts } from '../../lib/content';
+const names = Object.fromEntries([...pages, ...posts].map(p => [p.path, p.h1]).concat([['/', 'Home']]));
+---
+<!doctype html>
+<html lang="en-IN"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Admin panel - RAK LED Solutions</title><meta name="robots" content="noindex, nofollow" /><link rel="icon" href="/media/favicon.png" /><meta name="theme-color" content="#050e1f" /></head>
+<body><div id="app"><p class="boot">Loading the admin panel…</p></div><div id="toast" role="status" aria-live="polite"></div>
+<noscript>The admin panel needs JavaScript.</noscript>
+<script type="application/json" id="info" set:html={JSON.stringify({ site: SITE, names, social: company.social, products: nav.length }).replace(/</g, '\\u003c')}></script>
+<script>import '../../lib/admin';</script></body></html>

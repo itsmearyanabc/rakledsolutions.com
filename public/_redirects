@@ -39,6 +39,10 @@
 /feed/ /feed/index.xml 301
 /feed /feed/index.xml 301
 
+# Admin panel
+/admin-panel/ /admin/ 302
+/admin-panel /admin/ 302
+
 # Old picture sizes go to the full picture
 /wp-content/uploads/2024/10/1.83-indoor-ADC-fine-pitchgob-1000x650.jpeg /wp-content/uploads/2024/10/1.83-indoor-ADC-fine-pitchgob.jpeg 301
 /wp-content/uploads/2024/10/1.83-indoor-ADC-fine-pitchgob-150x150.jpeg /wp-content/uploads/2024/10/1.83-indoor-ADC-fine-pitchgob.jpeg 301
