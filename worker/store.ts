@@ -2,7 +2,6 @@ import { DurableObject } from 'cloudflare:workers';
 import { DAY, addDays, dayStart, ist, same, sha, slow, token } from './util'; import { isEmail, leadMail, noticeMail, resetMail, send, type Mailer } from './mail';
 
 /** The sheet the old WordPress forms already wrote to. The admin panel can point to another one. */
-export const DEFAULT_SHEET = 'https://script.google.com/macros/s/AKfycbynFLVy4a63cbpynXj7vpg7pKBQsODSYvXiKOMwFS49e9oWFwfD_FvdBNSeGlKFUT-N/exec';
 export const STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost', 'Spam'];
 const KEEP_EVENTS = 120, RETRY = [1, 5, 30, 120, 720], CLICKS = ['call', 'whatsapp', 'email', 'social', 'form_open', 'form_start', 'form_sent'] as const;
 export type Hit = { type: string; path: string; ip: string; ua: string; source: string; channel: string; landing: boolean; device: string; country: string; city: string };
@@ -112,7 +111,7 @@ export class Store extends DurableObject<{ EMAIL?: Mailer }> {
   }
   add(l: Lead, ts = Date.now()) {
     const k = ['form', 'first_name', 'last_name', 'company', 'phone', 'email', 'product', 'pincode', 'message', 'page', 'landing', 'source', 'country', 'city', 'device', 'status'] as const;
-    const off = l.status === 'Spam' || this.get('sheet_on', '1') !== '1';
+    const off = l.status === 'Spam' || !this.sheetOn();
     const quiet = l.status === 'Spam' || l.form === 'Added by hand' || !this.alertTo().length;
     return this.rows(`INSERT INTO leads(ts,day,updated,sheet,sheet_next,mail,mail_next,${k.join(',')}) VALUES(?,?,?,?,?,?,?,${k.map(() => '?').join(',')}) RETURNING id`, ts, ist(ts).day, ts, off ? 'off' : 'waiting', ts + 60_000, quiet ? 'off' : 'waiting', ts + 60_000, ...k.map(x => l[x] ?? ''))[0].id as number;
   }
@@ -136,13 +135,15 @@ export class Store extends DurableObject<{ EMAIL?: Mailer }> {
   remove(id: number) { this.sql.exec('DELETE FROM leads WHERE id=?', id); }
 
   // ---- Google Sheet
-  sheetUrl() { return this.get('sheet_url') || DEFAULT_SHEET; }
+  sheetUrl() { return this.get('sheet_url'); }
+  /** False until a sheet is connected in the panel, or while sending is switched off. */
+  sheetOn() { return !!this.sheetUrl() && this.get('sheet_on', '1') === '1'; }
   async post(l: any): Promise<{ state: 'sent' | 'failed' | 'unclear'; note: string }> {
-    const url = this.sheetUrl(), own = url !== DEFAULT_SHEET;
+    const url = this.sheetUrl(); if (!url) return { state: 'failed', note: 'No Google Sheet is connected.' };
     // A cell that starts with = or @ would run as a formula in the sheet.
     const safe = (s: string) => /^[=@]/.test(s) || (/^[+-]/.test(s) && !/^\+?[\d ()-]+$/.test(s)) ? "'" + s : s;
     const f: Record<string, string> = { first_name: l.first_name, last_name: l.last_name, company_name: l.company, contact_number: l.phone, email_id: l.email, products_required: l.product, pincode: l.pincode, message: l.message };
-    if (own) Object.assign(f, { enquiry_no: String(l.id ?? ''), received: ist(l.ts).text, page: l.page, source: l.source, city: [l.city, l.country].filter(Boolean).join(', '), device: l.device });
+    Object.assign(f, { enquiry_no: String(l.id ?? ''), received: ist(l.ts).text, page: l.page, source: l.source, city: [l.city, l.country].filter(Boolean).join(', '), device: l.device });
     const body = new URLSearchParams(Object.entries(f).map(([k, v]) => [k, safe(v ?? '')]));
     let r: Response, t = '';
     try { r = await fetch(url, { method: 'POST', body, signal: AbortSignal.timeout(45_000) }); t = (await r.text()).slice(0, 20_000); }
@@ -154,7 +155,7 @@ export class Store extends DurableObject<{ EMAIL?: Mailer }> {
     return { state: 'sent', note: '' };
   }
   async push(id: number, manual = false) {
-    const l = this.lead(id); if (!l || this.busy.has(id) || (l.sheet === 'sent' && !manual)) return l;
+    const l = this.lead(id); if (!l || this.busy.has(id) || (!manual && l.sheet !== 'waiting')) return l;
     this.busy.add(id);
     try {
       const r = await this.post(l), tries = manual ? 1 : l.sheet_tries + 1, wait = RETRY[tries - 1];
@@ -166,10 +167,10 @@ export class Store extends DurableObject<{ EMAIL?: Mailer }> {
   async resendAll() { const l = this.rows("SELECT id FROM leads WHERE sheet IN ('failed','waiting') ORDER BY id LIMIT 25"); for (const { id } of l) await this.push(id, true); return this.sheetState(); }
   async testSheet() { const t = Date.now(); const r = await this.post({ id: 'TEST', ts: t, first_name: 'TEST ROW', last_name: '(please delete)', company: 'Sent from the admin panel', phone: '0000000000', email: 'test@example.com', product: 'Test', pincode: '', message: `Connection test, ${ist(t).text}`, page: '/admin/', source: 'Test', city: '', country: '', device: '' }); this.set('sheet_test', JSON.stringify({ ts: t, ...r })); return this.sheetState(); }
   sheetState() {
-    return { on: this.get('sheet_on', '1') === '1', url: this.sheetUrl(), own: this.sheetUrl() !== DEFAULT_SHEET, view: this.get('sheet_view'), test: JSON.parse(this.get('sheet_test', 'null')), counts: Object.fromEntries(this.rows('SELECT sheet, COUNT(*) n FROM leads GROUP BY sheet').map(r => [r.sheet, r.n])),
+    return { on: this.sheetOn(), url: this.sheetUrl(), view: this.get('sheet_view'), test: JSON.parse(this.get('sheet_test', 'null')), counts: Object.fromEntries(this.rows('SELECT sheet, COUNT(*) n FROM leads GROUP BY sheet').map(r => [r.sheet, r.n])),
       problems: this.rows("SELECT id,ts,first_name,last_name,sheet,sheet_note FROM leads WHERE sheet IN ('failed','unclear','waiting') ORDER BY id DESC LIMIT 25") };
   }
-  saveSheet(f: { on?: boolean; url?: string; view?: string }) { if (f.on !== undefined) this.set('sheet_on', f.on ? '1' : '0'); if (f.url !== undefined) this.set('sheet_url', f.url === DEFAULT_SHEET ? '' : f.url); if (f.view !== undefined) this.set('sheet_view', f.view); return this.sheetState(); }
+  saveSheet(f: { on?: boolean; url?: string; view?: string }) { if (f.on !== undefined) this.set('sheet_on', f.on ? '1' : '0'); if (f.url !== undefined) this.set('sheet_url', f.url); if (f.view !== undefined) this.set('sheet_view', f.view); return this.sheetState(); }
 
   // ---- Email alerts, sent by Cloudflare to addresses verified in the account
   alertTo() { return this.get('alert_to').split(',').filter(Boolean); }
