@@ -1,0 +1,18 @@
+---
+import { modules } from '../lib/modules'; import Icon from './Icon.astro'; import { company } from '../lib/site';
+---
+<section class="py-12 lg:py-16"><div class="wrap"><form data-calc class="tool grid overflow-hidden rounded-2xl border border-line shadow-[0_24px_60px_-34px_rgb(10_27_54/.55)] lg:grid-cols-[1fr_1.15fr]" data-modules={JSON.stringify(modules)}>
+  <div class="grid content-start gap-5 bg-white p-6 sm:p-9">
+    <h2 class="h-md">Your space</h2>
+    <fieldset class="seg"><legend>Units</legend><label><input type="radio" name="unit" value="ft" checked /><span>Feet</span></label><label><input type="radio" name="unit" value="m" /><span>Metres</span></label></fieldset>
+    <div class="grid grid-cols-2 gap-4"><label class="field"><span>Width</span><input name="w" type="number" inputmode="decimal" value="12" min="0.5" max="400" step="any" required /></label><label class="field"><span>Height</span><input name="h" type="number" inputmode="decimal" value="8" min="0.5" max="400" step="any" required /></label></div>
+    <fieldset class="seg"><legend>Where</legend><label><input type="radio" name="place" value="indoor" checked /><span>Indoors</span></label><label><input type="radio" name="place" value="outdoor" /><span>Outdoors</span></label></fieldset>
+    <label class="field"><span>Nearest viewer, in <b data-u>feet</b></span><input name="d" type="number" inputmode="decimal" value="12" min="1" max="1000" step="any" /></label>
+    <div class="grid grid-cols-2 gap-4"><label class="field"><span>Pixel pitch</span><select name="pitch"></select></label><label class="field"><span>Hours a day</span><input name="hours" type="number" inputmode="numeric" value="8" min="1" max="24" /></label></div>
+  </div>
+  <div class="dark-area flex flex-col p-6 sm:p-9"><div class="grid h-52 place-items-center sm:h-60" aria-hidden="true"><div class="screen" data-screen><span data-label></span></div></div>
+    <output class="mt-6 block" aria-live="polite"><p class="text-lg font-semibold text-white" data-head></p><dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3" data-out></dl></output>
+    <p class="mt-5 text-[.94rem]" data-tip></p>
+    <div class="mt-6 flex flex-wrap gap-3"><button type="button" class="btn btn-cyan" data-enquire data-calc-quote>Get a price for this screen</button><a class="btn btn-line" target="_blank" rel="noopener" href={`https://wa.me/${company.whatsapp}`} data-calc-wa><Icon name="whatsapp" />Send on WhatsApp</a></div></div>
+</form><noscript><p class="mt-5">The calculator needs JavaScript. You can use the steps below instead, or call us.</p></noscript></div></section>
+<script>import '../lib/calc';</script>

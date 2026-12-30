@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro'; import Hero from '../components/Hero.astro'; import EnquirySection from '../components/EnquirySection.astro';
+import { UPDATED, kinds } from '../lib/grow'; import { posts } from '../lib/content';
+const title = 'LED Screen Guides: Price, Size, Uses & States | RAK LED', description = 'Plan an LED screen for any place in India: price per square foot, size calculator, pixel pitch P1.8 to P10, uses from shops to temples, and state guides.';
+const lead: Record<string, string> = { main: 'Start here for price, size and service.', use: 'Advice for the place where your screen will work.', pitch: 'Specifications, sizes and power for each pitch.', place: 'Weather, wind speed and local needs, state by state.' };
+---
+<Base title={title} description={description} path="/guides/" published={UPDATED} modified={UPDATED} crumbs={[{ name: 'Guides' }]}>
+  <Hero title="LED Screen Guides" lead="Choose the right screen before you ask for a price. Straight answers, real specifications." bg="2025/02/20221206_202344-scaled.jpg" crumbs={[{ name: 'Guides' }]}><div class="mt-7"><a class="btn btn-cyan" href="/led-screen-size-calculator/">Open the size calculator</a></div></Hero>
+  {kinds.map(([k, t, l], i) => <section id={k} class={`py-14 lg:py-18 ${i % 2 ? 'bg-paper' : ''}`}><div class="wrap"><h2 class="h-lg">{t}</h2><p class="mt-3">{lead[k]}</p>
+    {k === 'pitch' || k === 'place' ? <ul class="mt-7 flex flex-wrap gap-2.5">{l.map(g => <li><a class="block rounded-lg border border-line bg-white px-4 py-2.5 font-medium text-head hover:border-royal hover:text-royal" href={`/${g.slug}/`}>{g.short}</a></li>)}</ul>
+      : <ul class="rows mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{l.map(g => <li class="card relative rounded-xl border border-line bg-white p-6"><h3 class="text-[1.12rem] leading-snug"><a class="after:absolute after:inset-0 hover:text-royal" href={`/${g.slug}/`}>{g.h1}</a></h3><p class="mt-2 text-[.97rem]">{g.lead}</p></li>)}</ul>}</div></section>)}
+  <section class="py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">From the blog</h2><ul class="mt-6 grid gap-x-10 gap-y-2.5 md:grid-cols-2">{posts.slice(0, 8).map(p => <li><a class="link" href={p.path}>{p.h1}</a></li>)}</ul></div></section>
+  <EnquirySection />
+</Base>

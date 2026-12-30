@@ -1,12 +1,14 @@
 ---
 import Base from '../layouts/Base.astro'; import Hero from '../components/Hero.astro'; import Media from '../components/Media.astro'; import Specs from '../components/Specs.astro'; import Faq from '../components/Faq.astro'; import Pic from '../components/Pic.astro'; import Card from '../components/Card.astro'; import EnquirySection from '../components/EnquirySection.astro'; import Icon from '../components/Icon.astro';
-import { pages, posts, rich, text, upload, groupOf, cityOf, familyList, productName, cover, type Page } from '../lib/content'; import { groups, hubHref, company } from '../lib/site';
+import { pages, posts, rich, text, upload, groupOf, cityOf, familyList, productName, cover, type Page } from '../lib/content'; import { groups, hubHref, company } from '../lib/site'; import { growBy } from '../lib/grow';
 export function getStaticPaths() {
   const own = ['', 'about-us', 'contact-rak-led-solutions', 'blog'];
   return [...pages.filter(p => !own.includes(p.slug)).map(p => ({ params: { slug: p.slug }, props: { p, post: false } })), ...posts.map(p => ({ params: { slug: p.slug }, props: { p, post: true } }))];
 }
 const { p, post } = Astro.props as { p: Page; post: boolean };
 const group = post ? undefined : groupOf(p.slug); const city = post ? null : cityOf(p.slug); const isHub = group?.hub === p.slug; const isProducts = p.slug === 'products', isServices = p.slug === 'services';
+const byGroup: Record<string, string[]> = { indoor: ['led-screen-for-conference-room', 'led-screen-for-school-and-auditorium', 'p2-5-led-screen'], outdoor: ['led-screen-for-advertising', 'p5-led-screen', 'p10-led-screen'], creative: ['led-screen-for-hotel-and-banquet', 'led-screen-for-shop-and-showroom', 'led-video-wall'], transparent: ['led-screen-for-shop-and-showroom', 'led-video-wall'], standee: ['led-screen-for-shop-and-showroom', 'led-screen-for-hotel-and-banquet'], floor: ['led-wall-for-wedding', 'led-screen-for-hotel-and-banquet'], rental: ['led-wall-for-wedding', 'p3-led-screen', 'p4-led-screen'], facade: ['led-screen-for-hotel-and-banquet', 'led-screen-for-advertising'] };
+const guides = group ? ['led-screen-price-in-india', 'led-screen-size-calculator', ...byGroup[group.id]].map(growBy) : isServices ? ['led-screen-repair-service', 'led-screen-price-in-india', 'led-screen-in-india'].map(growBy) : isProducts ? ['led-screen-size-calculator', 'led-screen-price-in-india', 'led-video-wall', 'led-screen-in-india'].map(growBy) : [];
 const pname = isProducts || isServices ? p.h1 : city ? city.familyName : productName(p.slug);
 const crumbs = post ? [{ name: 'Blog', href: '/blog/' }, { name: p.h1 }] : isProducts || isServices ? [{ name: p.h1 }] : [{ name: 'Products', href: '/products/' }, ...(group && !isHub ? [{ name: group.name, href: hubHref(group) }] : []), { name: p.h1 }];
 const bg = p.heroBg ?? cover(p.slug);
@@ -55,6 +57,7 @@ let splitNo = 0;
   {family && family.pages.length > 1 && <section class="border-t border-line py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">{family.name} by location</h2><ul class="mt-7 flex flex-wrap gap-2.5">{family.pages.map(c => <li>{c.slug === p.slug ? <span aria-current="page" class="block rounded-lg bg-navy px-4 py-2.5 font-medium text-white">{c.place}</span> : <a class="block rounded-lg border border-line px-4 py-2.5 font-medium text-head hover:border-royal hover:text-royal" href={`/${c.slug}/`}>{c.place}</a>}</li>)}</ul></div></section>}
   {group && <section class="bg-paper py-14 lg:py-20"><div class="wrap">{siblings.length > 0 && <><h2 class="h-lg">{isHub ? `${group.name} range` : `More in ${group.name}`}</h2><div class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">{siblings.slice(0, 8).map(s => <Card slug={s.slug} name={s.name} />)}</div></>}
     <h2 class:list={['h-md', siblings.length && 'mt-14']}>Other product groups</h2><ul class="mt-5 flex flex-wrap gap-2.5">{others.map(g => <li><a class="block rounded-lg border border-line bg-white px-4 py-2.5 font-medium text-head hover:border-royal hover:text-royal" href={hubHref(g)}>{g.name}</a></li>)}</ul></div></section>}
+  {guides.length > 0 && <section class="py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">Plan your screen</h2><ul class="rows mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{guides.map(r => <li class="card relative rounded-xl border border-line bg-white p-6"><h3 class="text-[1.12rem] leading-snug"><a class="after:absolute after:inset-0 hover:text-royal" href={r.path}>{r.h1}</a></h3><p class="mt-2 text-[.97rem]">{r.lead}</p></li>)}</ul></div></section>}
   <EnquirySection />
 </>)}
 </Base>

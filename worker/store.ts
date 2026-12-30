@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { DAY, addDays, dayStart, ist, same, sha, token } from './util';
+import { DAY, addDays, dayStart, ist, same, sha, slow, token } from './util'; import { isEmail, leadMail, noticeMail, resetMail, send, type Mailer } from './mail';
 
 /** The sheet the old WordPress forms already wrote to. The admin panel can point to another one. */
 export const DEFAULT_SHEET = 'https://script.google.com/macros/s/AKfycbynFLVy4a63cbpynXj7vpg7pKBQsODSYvXiKOMwFS49e9oWFwfD_FvdBNSeGlKFUT-N/exec';
@@ -13,7 +13,7 @@ const blank = (): Stats => ({ visitors: 0, views: 0, visits: 0, c: {}, hv: Array
 const up = (o: Count, k: string, n = 1) => { if (k) o[k] = (o[k] ?? 0) + n; };
 const top = (o: Count, n: number) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
 
-export class Store extends DurableObject {
+export class Store extends DurableObject<{ EMAIL?: Mailer }> {
   sql: SqlStorage; hits = new Map<string, number[]>(); busy = new Set<number>(); salt: { day: string; v: string } | null = null;
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env as never); this.sql = ctx.storage.sql;
@@ -25,7 +25,10 @@ export class Store extends DurableObject {
       CREATE INDEX IF NOT EXISTS leads_day ON leads(day); CREATE INDEX IF NOT EXISTS leads_sheet ON leads(sheet);
       CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
       CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, created INTEGER, expires INTEGER, pw TEXT, device TEXT, place TEXT);
-      CREATE TABLE IF NOT EXISTS logins(id INTEGER PRIMARY KEY, ts INTEGER, ok INTEGER, ip TEXT, device TEXT, place TEXT);`);
+      CREATE TABLE IF NOT EXISTS logins(id INTEGER PRIMARY KEY, ts INTEGER, ok INTEGER, ip TEXT, device TEXT, place TEXT);
+      CREATE TABLE IF NOT EXISTS resets(hash TEXT PRIMARY KEY, created INTEGER, expires INTEGER);`);
+    const have = new Set(this.rows('PRAGMA table_info(leads)').map(r => r.name));
+    for (const [c, t] of [['mail', "TEXT DEFAULT 'off'"], ['mail_note', "TEXT DEFAULT ''"], ['mail_tries', 'INTEGER DEFAULT 0'], ['mail_next', 'INTEGER DEFAULT 0']]) if (!have.has(c)) this.sql.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`);
   }
   rows<T = any>(q: string, ...a: any[]) { return this.sql.exec(q, ...a).toArray() as T[]; }
   get(key: string, d = '') { return (this.rows('SELECT value FROM settings WHERE key=?', key)[0]?.value as string) ?? d; }
@@ -94,7 +97,7 @@ export class Store extends DurableObject {
       pages: Object.entries(s.pages).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8),
       recent: this.rows("SELECT id,ts,first_name,last_name,product,city,status FROM leads WHERE status<>'Spam' ORDER BY id DESC LIMIT 6"),
       due: this.rows("SELECT id,first_name,last_name,phone,followup,status FROM leads WHERE followup<>'' AND followup<=? AND status NOT IN ('Won','Lost','Spam') ORDER BY followup LIMIT 8", now.day),
-      waiting: this.rows("SELECT COUNT(*) n FROM leads WHERE sheet IN ('failed','unclear')")[0].n, fresh: this.fresh(),
+      waiting: this.rows("SELECT COUNT(*) n FROM leads WHERE sheet IN ('failed','unclear')")[0].n, fresh: this.fresh(), setup: { alerts: this.mailReady(), recovery: !!this.get('recovery'), sheet: JSON.parse(this.get('sheet_test', 'null'))?.state === 'sent' || this.rows("SELECT 1 FROM leads WHERE sheet='sent' LIMIT 1").length > 0 },
     };
   }
   fresh() { return this.rows("SELECT COUNT(*) n FROM leads WHERE status='New'")[0].n as number; }
@@ -110,7 +113,8 @@ export class Store extends DurableObject {
   add(l: Lead, ts = Date.now()) {
     const k = ['form', 'first_name', 'last_name', 'company', 'phone', 'email', 'product', 'pincode', 'message', 'page', 'landing', 'source', 'country', 'city', 'device', 'status'] as const;
     const off = l.status === 'Spam' || this.get('sheet_on', '1') !== '1';
-    return this.rows(`INSERT INTO leads(ts,day,updated,sheet,sheet_next,${k.join(',')}) VALUES(?,?,?,?,?,${k.map(() => '?').join(',')}) RETURNING id`, ts, ist(ts).day, ts, off ? 'off' : 'waiting', ts + 60_000, ...k.map(x => l[x] ?? ''))[0].id as number;
+    const quiet = l.status === 'Spam' || l.form === 'Added by hand' || !this.alertTo().length;
+    return this.rows(`INSERT INTO leads(ts,day,updated,sheet,sheet_next,mail,mail_next,${k.join(',')}) VALUES(?,?,?,?,?,?,?,${k.map(() => '?').join(',')}) RETURNING id`, ts, ist(ts).day, ts, off ? 'off' : 'waiting', ts + 60_000, quiet ? 'off' : 'waiting', ts + 60_000, ...k.map(x => l[x] ?? ''))[0].id as number;
   }
   where(q: string, status: string) {
     const w: string[] = [], a: string[] = [];
@@ -167,33 +171,74 @@ export class Store extends DurableObject {
   }
   saveSheet(f: { on?: boolean; url?: string; view?: string }) { if (f.on !== undefined) this.set('sheet_on', f.on ? '1' : '0'); if (f.url !== undefined) this.set('sheet_url', f.url === DEFAULT_SHEET ? '' : f.url); if (f.view !== undefined) this.set('sheet_view', f.view); return this.sheetState(); }
 
+  // ---- Email alerts, sent by Cloudflare to addresses verified in the account
+  alertTo() { return this.get('alert_to').split(',').filter(Boolean); }
+  /** True once an alert has really been delivered. Until then the website also sends the enquiry through Web3Forms. */
+  mailReady() { return this.alertTo().length > 0 && this.get('mail_ok') === '1'; }
+  async alert(id: number) {
+    const l = this.lead(id), key = -id; if (!l || l.mail !== 'waiting' || this.busy.has(key)) return; this.busy.add(key);
+    try {
+      const m = leadMail(l), to = this.alertTo(), notes = await Promise.all(to.map(a => send(this.env.EMAIL, a, m.subject, m.html, m.text, m.replyTo))), ok = notes.some(n => !n), tries = l.mail_tries + 1, wait = RETRY[tries - 1];
+      const note = notes.map((n, i) => n && `${to[i]}: ${n}`).filter(Boolean).join(' '); this.set('mail_ok', ok ? '1' : '0');
+      this.sql.exec('UPDATE leads SET mail=?, mail_note=?, mail_tries=?, mail_next=? WHERE id=?', ok ? 'sent' : wait ? 'waiting' : 'failed', note, tries, Date.now() + (wait ?? 0) * 60_000, id);
+    } finally { this.busy.delete(key); }
+    await this.schedule();
+  }
+  async deliver(id: number) { await Promise.all([this.push(id), this.alert(id)]); }
+  mailState() { return { to: this.alertTo(), recovery: this.get('recovery'), ok: this.get('mail_ok') === '1', test: JSON.parse(this.get('mail_test', 'null')), custom: !!this.get('pw_hash') }; }
+  saveMail(to: string[], recovery: string) { const l = [...new Set(to.map(s => s.trim().toLowerCase()).filter(Boolean))]; if (l.length > 5) return { error: 'Use up to 5 addresses.' }; const bad = [...l, recovery].find(a => a && !isEmail(a)); if (bad) return { error: `${bad} is not an email address.` }; if (l.join() !== this.get('alert_to')) this.set('mail_ok', '0'); this.set('alert_to', l.join()); this.set('recovery', recovery.toLowerCase()); return this.mailState(); }
+  async testMail() {
+    const to = [...new Set([...this.alertTo(), this.get('recovery')].filter(Boolean))]; const m = noticeMail('Test email from your website', 'Email alerts are working. You will get a message like this when someone sends an enquiry.');
+    const r = await Promise.all(to.map(async a => ({ to: a, note: await send(this.env.EMAIL, a, m.subject, m.html, m.text) }))); const al = this.alertTo(); this.set('mail_ok', r.some(x => !x.note && al.includes(x.to)) ? '1' : '0'); this.set('mail_test', JSON.stringify({ ts: Date.now(), results: r })); return this.mailState();
+  }
+  async notice(title: string, body: string) { const a = this.get('recovery'); if (!a) return; const m = noticeMail(title, body); await send(this.env.EMAIL, a, m.subject, m.html, m.text); }
+
   // ---- Background jobs: sheet retries and a nightly tidy-up
   async schedule() {
-    const next = this.rows("SELECT MIN(sheet_next) t FROM leads WHERE sheet='waiting'")[0]?.t as number | null; const night = dayStart(addDays(ist().day, 1)) + 20 * 60_000;
+    const next = this.rows("SELECT MIN(t) t FROM (SELECT MIN(sheet_next) t FROM leads WHERE sheet='waiting' UNION ALL SELECT MIN(mail_next) FROM leads WHERE mail='waiting')")[0]?.t as number | null; const night = dayStart(addDays(ist().day, 1)) + 20 * 60_000;
     const at = Math.max(Date.now() + 5_000, Math.min(next ?? Infinity, night)); const cur = await this.ctx.storage.getAlarm(); if (!cur || cur > at) await this.ctx.storage.setAlarm(at);
   }
   async alarm() {
     for (const { id } of this.rows("SELECT id FROM leads WHERE sheet='waiting' AND sheet_next<=? ORDER BY id LIMIT 10", Date.now())) await this.push(id);
+    for (const { id } of this.rows("SELECT id FROM leads WHERE mail='waiting' AND mail_next<=? ORDER BY id LIMIT 10", Date.now())) await this.alert(id);
     const { day } = ist(), now = Date.now();
     if (this.get('tidied') !== day) {
       const old = addDays(day, -KEEP_EVENTS);
       for (const r of this.rows('SELECT DISTINCT day FROM events WHERE day<?', day)) this.stats(r.day);
-      this.sql.exec('DELETE FROM events WHERE day<?', old); this.sql.exec('DELETE FROM sessions WHERE expires<?', now); this.sql.exec('DELETE FROM logins WHERE ts<?', now - 90 * DAY); this.set('tidied', day);
+      this.sql.exec('DELETE FROM events WHERE day<?', old); this.sql.exec('DELETE FROM sessions WHERE expires<?', now); this.sql.exec('DELETE FROM logins WHERE ts<?', now - 90 * DAY); this.sql.exec('DELETE FROM resets WHERE created<?', now - DAY); this.set('tidied', day);
     }
     await this.schedule();
   }
 
-  // ---- Sign-in
+  // ---- Sign-in. The password starts as the ADMIN_PASSWORD secret. Once changed in the panel only a slow hash is kept.
+  // Setting a new ADMIN_PASSWORD in Cloudflare always takes over again, so nobody can be locked out for good.
+  async envTag(real: string) { return sha(this.secret('pw_key') + real); }
+  async changed(real: string) { return !!this.get('pw_hash') && this.get('pw_env') === await this.envTag(real); }
+  async tag(real: string) { return await this.changed(real) ? this.get('pw_hash') : this.envTag(real); }
+  async correct(password: string, real: string) { return await this.changed(real) ? same(await slow(password, this.get('pw_salt')), this.get('pw_hash')) : same(await this.envTag(password), await this.envTag(real)); }
   async login(password: string, real: string, ip: string, dev: string, place: string, keep: boolean) {
     const now = Date.now(), who = (await sha(this.secret('ip_key') + ip)).slice(0, 16);
-    const bad = (w: string, ...a: any[]) => this.rows(`SELECT COUNT(*) n FROM logins WHERE ok=0 AND ts>? ${w}`, ...a)[0].n as number;
-    if (bad('AND ip=?', now - 15 * 60_000, who) >= 5 || bad('', now - 3600_000) >= 60) return { ok: false as const, locked: true };
-    const k = this.secret('pw_key'), [a, b] = await Promise.all([sha(k + password), sha(k + real)]), ok = same(a, b);
+    const count = (ok: number, w: string, ...a: any[]) => this.rows(`SELECT COUNT(*) n FROM logins WHERE ok=? AND ts>? ${w}`, ok, ...a)[0].n as number;
+    const known = count(1, 'AND ip=?', now - 60 * DAY, who) > 0;
+    // Five wrong tries lock one connection for 15 minutes. Many wrong tries from everywhere lock all unknown connections, never yours.
+    if (count(0, 'AND ip=?', now - 15 * 60_000, who) >= 5 || count(0, 'AND ip=?', now - DAY, who) >= 20 || (!known && count(0, '', now - 3600_000) >= 40)) return { ok: false as const, locked: true };
+    const ok = await this.correct(password, real), first = !this.rows('SELECT 1 FROM logins WHERE ok=1 LIMIT 1').length;
     this.sql.exec('INSERT INTO logins(ts,ok,ip,device,place) VALUES(?,?,?,?,?)', now, ok ? 1 : 0, who, dev, place); if (!ok) return { ok: false as const, locked: false };
-    const t = token(), age = keep ? 30 * DAY : DAY / 2; this.sql.exec('INSERT INTO sessions VALUES(?,?,?,?,?,?)', await sha(t), now, now + age, b, dev, place); return { ok: true as const, token: t, age: age / 1000 };
+    const t = token(), age = keep ? 30 * DAY : DAY / 2; this.sql.exec('INSERT INTO sessions VALUES(?,?,?,?,?,?)', await sha(t), now, now + age, await this.tag(real), dev, place);
+    if (!known && !first) this.ctx.waitUntil(this.notice('New sign-in to your admin panel', `Someone signed in from ${place || 'an unknown place'} on a ${dev.toLowerCase()} at ${ist(now).text} IST. If this was not you, change the password now.`));
+    return { ok: true as const, token: t, age: age / 1000 };
   }
   /** A session ends when it expires, is signed out, or the password is changed. */
-  async session(t: string, real: string) { if (!t) return false; const s = this.rows('SELECT pw FROM sessions WHERE hash=? AND expires>?', await sha(t), Date.now())[0]; return !!s && same(s.pw, await sha(this.secret('pw_key') + real)); }
+  async session(t: string, real: string) { if (!t) return false; const s = this.rows('SELECT pw FROM sessions WHERE hash=? AND expires>?', await sha(t), Date.now())[0]; return !!s && same(s.pw, await this.tag(real)); }
+  async setPassword(next: string, real: string) { const salt = token(16), hash = await slow(next, salt); this.set('pw_salt', salt); this.set('pw_hash', hash); this.set('pw_env', await this.envTag(real)); this.sql.exec('DELETE FROM sessions'); this.sql.exec('DELETE FROM resets'); this.ctx.waitUntil(this.notice('Your admin password was changed', `The admin password was changed at ${ist().text} IST and every device was signed out. If this was not you, set a new ADMIN_PASSWORD in Cloudflare now.`)); }
+  async changePassword(now: string, next: string, real: string) { if (this.limited('pw', 5, 15 * 60_000)) return { error: 'Too many tries. Wait 15 minutes.' }; if (!await this.correct(now, real)) return { error: 'Your current password is not correct.' }; await this.setPassword(next, real); return { ok: true }; }
+  async forgot(site: string) {
+    const now = Date.now(), to = this.get('recovery'); if (!to || !this.env.EMAIL) return { error: 'Password reset by email is not set up yet. Set a new ADMIN_PASSWORD in Cloudflare instead.' };
+    if ((this.rows('SELECT COUNT(*) n FROM resets WHERE created>?', now - 3600_000)[0].n as number) >= 3) return { error: 'Three links were sent in the last hour. Check your inbox and spam folder.' };
+    const t = token(); this.sql.exec('UPDATE resets SET expires=0'); this.sql.exec('INSERT INTO resets VALUES(?,?,?)', await sha(t), now, now + 30 * 60_000);
+    const m = resetMail(`${site}/admin/#/reset/${t}`), bad = await send(this.env.EMAIL, to, m.subject, m.html, m.text); return bad ? { error: 'The email could not be sent. Set a new ADMIN_PASSWORD in Cloudflare instead.' } : { ok: true };
+  }
+  async reset(t: string, next: string, real: string) { const r = this.rows('DELETE FROM resets WHERE hash=? AND expires>? RETURNING hash', await sha(t), Date.now())[0]; if (!r) return { error: 'This link has expired or was already used. Ask for a new one.' }; await this.setPassword(next, real); return { ok: true }; }
   async logout(t: string, all: boolean) { if (all) this.sql.exec('DELETE FROM sessions'); else this.sql.exec('DELETE FROM sessions WHERE hash=?', await sha(t)); }
-  security() { return { sessions: this.rows('SELECT COUNT(*) n FROM sessions WHERE expires>?', Date.now())[0].n, logins: this.rows('SELECT ts,ok,device,place FROM logins ORDER BY id DESC LIMIT 15'), size: this.sql.databaseSize }; }
+  security() { return { sessions: this.rows('SELECT COUNT(*) n FROM sessions WHERE expires>?', Date.now())[0].n, logins: this.rows('SELECT ts,ok,device,place FROM logins ORDER BY id DESC LIMIT 15'), size: this.sql.databaseSize, mail: this.mailState() }; }
 }

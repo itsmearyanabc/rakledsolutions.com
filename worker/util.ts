@@ -29,3 +29,7 @@ export function source(ref: string, utm: string, ad: boolean): { source: string;
   let h = ''; try { h = new URL(ref).hostname.toLowerCase().replace(/^www\./, ''); } catch { return { source: 'Direct', channel: 'Direct' }; }
   return byHost(h) ?? { source: h.slice(0, 60), channel: 'Other' };
 }
+
+const unhex = (s: string) => new Uint8Array(s.match(/../g)!.map(x => parseInt(x, 16)));
+/** Slow hash for passwords, so a stolen database would not reveal them. */
+export async function slow(password: string, salt: string) { const k = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: 100_000 }, k, 256)); }

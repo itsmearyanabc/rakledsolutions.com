@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro'; import Hero from '../components/Hero.astro'; import Faq from '../components/Faq.astro'; import Pic from '../components/Pic.astro'; import EnquirySection from '../components/EnquirySection.astro'; import Icon from '../components/Icon.astro'; import Calculator from '../components/Calculator.astro';
+import { UPDATED, expand, grow, growBy, md } from '../lib/grow'; import { text, upload } from '../lib/content'; import { company } from '../lib/site'; import { sheets } from '../lib/specs';
+export const getStaticPaths = () => grow.map(g => ({ params: { guide: g.slug }, props: { g } }));
+const { g } = Astro.props as { g: (typeof grow)[number] };
+const calc = g.slug === 'led-screen-size-calculator', index = g.slug === 'led-screen-in-india';
+const crumbs = [{ name: 'Guides', href: '/guides/' }, ...(g.kind === 'place' && !index ? [{ name: 'All India', href: '/led-screen-in-india/' }] : []), { name: g.short }];
+const note = g.kind === 'place' && !index ? `Project in ${g.short}. ` : '';
+const col = (v: any, i: number): string => { if (typeof v === 'string') return v; let n = 0; for (const x of v) { const [t, c] = Array.isArray(x) ? x : [x, 1]; if (i < n + c) return t; n += c; } return ''; };
+const spec = g.sheet && sheets[g.sheet[0]].rows.map(r => [r[1], col(r[2], g.sheet![1])]);
+const org = { '@id': 'https://rakledsolutions.com/#organization' }, url = `https://rakledsolutions.com${g.path}`;
+const schema = [
+  ...(g.service ? [{ '@type': 'Service', '@id': `${url}#service`, name: g.h1, serviceType: g.service, description: g.description, url, provider: org, areaServed: !g.area || g.area === 'India' ? { '@type': 'Country', name: 'India' } : { '@type': 'AdministrativeArea', name: g.short }, image: 'https://rakledsolutions.com' + upload(g.image ?? g.hero) }] : []),
+  ...(calc ? [{ '@type': 'WebApplication', name: g.h1, url, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, provider: org }] : []),
+  ...(g.slug === 'led-screen-price-in-india' ? [{ '@type': 'Article', headline: g.h1, description: g.description, datePublished: UPDATED + '+00:00', dateModified: UPDATED + '+00:00', author: org, publisher: org, mainEntityOfPage: url }] : []),
+  { '@type': 'FAQPage', mainEntity: g.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: text(a) } })) },
+];
+---
+<Base title={g.title} description={g.description} path={g.path} image={g.image ?? g.hero} published={UPDATED} modified={UPDATED} crumbs={crumbs} schema={schema}>
+  <Hero title={g.h1} bg={g.hero} lead={g.lead} crumbs={crumbs}><div class="mt-7 flex flex-wrap gap-3"><button type="button" class="btn btn-cyan" data-enquire data-product={g.product} data-note={note || undefined}>Get a quote</button><a href={`https://wa.me/${company.whatsapp}`} target="_blank" rel="noopener" class="btn btn-line"><Icon name="whatsapp" />WhatsApp us</a></div></Hero>
+  {calc && <Calculator />}
+  <section class="py-14 lg:py-20"><div class="wrap grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
+    <div>{g.image && <figure class="mb-10"><Pic src={g.image} alt={g.alt!} eager class="max-h-[30rem] w-full rounded-2xl bg-paper object-cover" sizes="(min-width: 1024px) 736px, 92vw" /><figcaption class="mt-2.5 text-[.94rem]">{g.alt}</figcaption></figure>}
+      <div class="prose" set:html={md(expand(g))} />
+      {spec && <div class="mt-12"><h2 class="h-lg">{g.kind === 'pitch' ? `${g.short} module specification` : 'Example module specification'}</h2><p class="mt-3">{sheets[g.sheet![0]].title.split(',')[0]} module, from the RAK LED Solutions specification sheet.</p><div class="table-wrap mt-5"><table><tbody>{spec.map(([a, b]) => <tr><th scope="row" class="!font-medium">{a}</th><td>{b}</td></tr>)}</tbody></table></div></div>}</div>
+    <aside class="lg:sticky lg:top-28 lg:self-start"><div class="rounded-2xl bg-navy p-7 text-mist"><h2 class="h-md !text-white">{g.kind === 'place' && !index ? `Planning a screen in ${g.short}?` : 'Need a price for your site?'}</h2><p class="mt-3">Share the size, location and purpose of your screen and our team will send a quote.</p><button type="button" class="btn btn-cyan mt-6 w-full" data-enquire data-product={g.product} data-note={note || undefined}>Get a quote</button><a class="btn btn-line mt-3 w-full" href={`tel:${company.tel}`}><Icon name="phone" />{company.phone}</a>{!calc && <a class="mt-5 inline-flex items-center gap-2 font-semibold text-cyan hover:underline underline-offset-4" href="/led-screen-size-calculator/">Work out the size first<Icon name="arrow" class="size-4" /></a>}</div></aside>
+  </div></section>
+  <section class="bg-paper py-14 lg:py-20"><div class="wrap max-w-[56rem]"><Faq title="Common questions" items={g.faqs.map(([q, a]) => ({ q, a: a.startsWith('<') ? a : `<p>${a}</p>` }))} /></div></section>
+  {g.related && <section class="py-14 lg:py-18"><div class="wrap"><h2 class="h-lg">Read next</h2><ul class="rows mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{g.related.map(growBy).map(r => <li class="card relative flex flex-col rounded-xl border border-line bg-white p-6"><h3 class="text-[1.12rem] leading-snug"><a class="after:absolute after:inset-0 hover:text-royal" href={r.path}>{r.h1}</a></h3><p class="mt-2 text-[.97rem]">{r.lead}</p></li>)}</ul></div></section>}
+  <EnquirySection title={g.kind === 'place' && !index ? `Get a quote for ${g.short}` : undefined} />
+</Base>

@@ -21,25 +21,30 @@ Run inside this folder. Node.js is installed at `~/.local/node/bin`.
 | `src/data/posts.json` | Blog posts |
 | `src/lib/specs.ts` | Specification tables |
 | `src/pages/` | Page templates |
-| `public/.htaccess` | redirects, removed addresses (410), caching |
-| `scripts/` | Extraction from WordPress and the old/new comparison checks |
+| `src/data/grow/` | Guide pages: price, calculator, pixel pitch, uses and states |
+| `src/lib/modules.ts` | LED module data behind the calculator and size tables |
+| `public/_redirects`, `public/_headers` | Redirects, caching and security headers |
+| `scripts/` | Extraction from WordPress, comparison checks, and `check-dist.mjs`, which checks every built page |
 
 `npm run build` does not run the extraction. Running `scripts/extract.mjs` again overwrites `pages.json` and `posts.json`.
 
-## Launch on Hostinger
+## Publishing
 
-1. Back up the WordPress files and database, and download the backup.
-2. Empty `public_html`. Do not leave any WordPress files behind.
-3. Upload `rakled-website-upload.zip` to `public_html` and extract it there. It already includes the hidden `.htaccess` file. After any later edit, run the build and upload the new contents of `dist/`.
-4. Open a few pages, send one test enquiry, then submit `sitemap_index.xml` in Google Search Console.
+Cloudflare builds and publishes every push to `main` in about a minute. Before pushing, run `npm run build && node scripts/check-dist.mjs`.
+
+## Add a guide page
+
+Add an entry to `use.ts`, `pitch.ts`, `place.ts` or `main.ts` in `src/data/grow/`. Menus, footer, sitemap and `llms.txt` update themselves. Every page needs facts of its own. Do not copy a state page and change the name.
 
 ## Admin panel
 
 `/admin/` (also `/admin-panel/`) shows visitors, page views, call and WhatsApp taps, enquiries, traffic sources, an SEO check and the Google Sheet connection.
 
-- **Password:** the `ADMIN_PASSWORD` secret of the `rakledsolutions-com` Worker in Cloudflare (Settings > Variables and secrets). At least 12 characters. The panel stays locked until it is set, and changing it signs everyone out. Never put it in this repository.
+- **Password:** the `ADMIN_PASSWORD` secret of the `rakledsolutions-com` Worker in Cloudflare (Settings > Variables and secrets). At least 12 characters. The panel stays locked until it is set. It can then be changed in the panel under Settings, or with "Forgot password". Setting a new `ADMIN_PASSWORD` in Cloudflare always takes over again. Never put it in this repository.
 - **Code:** `worker/` holds the server (`index.ts` routes, `store.ts` database, statistics, sheet delivery and sign-in). `src/lib/admin.ts` and `src/styles/admin.css` are the screens. `src/lib/track.ts` counts visits on the public pages, without cookies.
-- **Enquiries:** saved in the database first, then sent to the Google Sheet with up to 5 retries, and emailed through Web3Forms.
+- **Enquiries:** saved in the database first, then sent to the Google Sheet with up to 5 retries, and emailed to the addresses in Settings through Cloudflare Email Sending (`worker/mail.ts`). Web3Forms is the backup until those alerts work.
+- **Human check:** Cloudflare Turnstile, on once `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are added as secrets.
+- **Request limits:** set in `wrangler.jsonc`, with sign-in and form limits in `worker/store.ts`.
 - **Local run:** put `ADMIN_PASSWORD=...` in `.dev.vars`, then `npm run build && npx wrangler dev`. Test forms with care: they reach the real sheet and inboxes.
 
 ## Search engines and AI

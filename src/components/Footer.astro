@@ -1,5 +1,5 @@
 ---
-import Icon from './Icon.astro'; import { groups, hubHref, nav, company } from '../lib/site';
+import Icon from './Icon.astro'; import { groups, hubHref, nav, company } from '../lib/site'; import { kinds } from '../lib/grow';
 ---
 <footer class="dark-area pixels pt-16 pb-28 sm:pb-10">
   <div class="wrap">
@@ -13,7 +13,8 @@ import Icon from './Icon.astro'; import { groups, hubHref, nav, company } from '
         <li class="flex gap-3"><Icon name="mail" class="size-5 mt-1 shrink-0 text-cyan" /><a class="hover:text-white break-all" href={`mailto:${company.email}`}>{company.email}</a></li></ul>
         <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-medium text-white">{Object.entries(company.social).map(([n, u]) => <li><a class="hover:text-cyan" href={u} target="_blank" rel="noopener">{n}</a></li>)}</ul></div>
     </div>
-    <p class="mt-12 border-t border-white/12 pt-6 text-[.94rem]">Copyright © {new Date().getFullYear()} RAK LED Solutions</p>
+    <nav aria-label="Guides" class="mt-12 space-y-3 border-t border-white/12 pt-7 text-[.94rem]">{kinds.map(([, t, l]) => <p><strong class="mr-2 font-semibold text-white">{t}</strong>{l.map((g, i) => <>{i > 0 && <span aria-hidden="true" class="px-1.5 text-white/35">|</span>}<a class="hover:text-white hover:underline underline-offset-4" href={`/${g.slug}/`}>{g.short}</a></>)}</p>)}</nav>
+    <p class="mt-9 border-t border-white/12 pt-6 text-[.94rem]">Copyright © {new Date().getFullYear()} RAK LED Solutions</p>
   </div>
 </footer>
 <a href={`https://wa.me/${company.whatsapp}`} target="_blank" rel="noopener" class="fixed right-5 bottom-5 z-40 hidden sm:flex items-center gap-2.5 rounded-full bg-[#0c7a43] py-3.5 pl-4 pr-5 font-semibold text-white shadow-lg hover:bg-[#0a6638]"><Icon name="whatsapp" class="size-6" />WhatsApp us</a>

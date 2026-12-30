@@ -17,7 +17,7 @@ import { page } from '../lib/content'; import { company, forms, PHONE } from '..
       <label class="field"><span>Email ID *</span><input type="email" name="email_id" autocomplete="email" required /></label><label class="field"><span>Site location pincode *</span><input name="pincode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{4,10}" title="Please enter a valid pincode" required /></label>
       <label class="field sm:col-span-2"><span>Products required *</span><select name="products_required" required><option value="">Select a product</option>{forms.contactProducts.map(x => <option>{x}</option>)}</select></label>
       <label class="field sm:col-span-2"><span>Message</span><textarea name="message" rows="5" placeholder="Enter your requirements"></textarea></label>
-      <div class="sm:col-span-2"><button class="btn btn-royal w-full sm:w-auto">Send inquiry</button><p class="mt-3 text-[.95rem]" role="status" aria-live="polite" data-status></p></div>
+      <div class="sm:col-span-2"><div data-guard></div><button class="btn btn-royal w-full sm:w-auto">Send inquiry</button><p class="mt-3 text-[.95rem]" role="status" aria-live="polite" data-status></p></div>
     </form></div></section>
   <iframe loading="lazy" src="https://maps.google.com/maps?q=RAK%20LED%20SOLUTIONS&t=m&z=14&output=embed&iwloc=near" title="Map showing RAK LED Solutions in Mansarover Garden, New Delhi" class="block h-[26rem] w-full border-0"></iframe>
 </Base>

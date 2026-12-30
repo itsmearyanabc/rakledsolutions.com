@@ -61,5 +61,5 @@ export const groups: Group[] = [
     { name: 'Normal Pixel Strip', slug: 'normal-pixel-strip' } ] },
 ];
 export const hubHref = (g: Group) => g.hub ? `/${g.hub}/` : `/products/#${g.id}`;
-export const nav = [ { name: 'Home', href: '/' }, { name: 'About us', href: '/about-us/' }, { name: 'Services', href: '/services/' }, { name: 'Products', href: '/products/' }, { name: 'Blog', href: '/blog/' }, { name: 'Contact us', href: '/contact-rak-led-solutions/' } ];
+export const nav = [ { name: 'Home', href: '/' }, { name: 'About us', href: '/about-us/' }, { name: 'Services', href: '/services/' }, { name: 'Products', href: '/products/' }, { name: 'Guides', href: '/guides/' }, { name: 'Blog', href: '/blog/' }, { name: 'Contact us', href: '/contact-rak-led-solutions/' } ];
 export const PHONE = String.raw`[+]?[0-9 \(\)\-]{10,18}`;

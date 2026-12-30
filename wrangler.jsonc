@@ -12,5 +12,9 @@
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  // Sends free email, but only to addresses verified in the Cloudflare account.
+  "send_email": [{ "name": "EMAIL" }],
+  // Requests per minute from one connection: everything, then forms and sign-in.
+  "ratelimits": [{ "name": "ALL", "namespace_id": "7301", "simple": { "limit": 150, "period": 60 } }, { "name": "STRICT", "namespace_id": "7302", "simple": { "limit": 12, "period": 60 } }],
   "observability": { "enabled": true }
 }
